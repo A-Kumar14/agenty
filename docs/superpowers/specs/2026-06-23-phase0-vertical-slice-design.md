@@ -279,10 +279,13 @@ pytest, matching Engel's own test setup.
 
 ### Tier 4 — one real SDK smoke test (network, `@pytest.mark.live`, off by default)
 - Run `recon` alone against real Engel via real `query()` → returns parseable
-  `NodeOutput`; `ResultMessage` usage tokens > 0 recorded; `findings` is
-  **non-empty** and the first `Finding` validates against the schema with a
-  non-empty `location`. Confirms the structured-output path produces the shape
-  downstream code assumes — not merely that something parseable came back.
+  `NodeOutput`; `ResultMessage` usage tokens > 0 recorded. Assert against
+  **recon's actual contract**: `summary` is **non-empty and substantive** (recon
+  feeds `summary` downstream, not findings). Confirms the structured-output path
+  produces the shape downstream code assumes — not merely that something
+  parseable came back. (A node whose contract is findings — any analysis node —
+  would instead assert `findings` non-empty with a first `Finding` validating and
+  a non-empty `location`; do not assert findings on recon.)
 
 Tiers 1–3 are deterministic and are the gate for "slice works." Tier 4 confirms
 reality. No quality / judge tests in the slice.
@@ -302,13 +305,21 @@ reality. No quality / judge tests in the slice.
   known vulns in a throwaway Engel copy as ground truth, and keep the record
   schema able to hold found-vs-missed (`known_vuln_id`) against a known set for
   when the judge lands.
+- **Ground-truth isolation.** Planted vulns live in a throwaway Engel copy used
+  only once the judge exists; they are never named in any node's task, context,
+  or constraints (or recon will sign-post them and the analysis nodes find them
+  because they were told, not because curation worked). The slice's live run uses
+  the clean repo. Skipping this turns the recall affordance into another confound.
 
 ## Build order
 
 1. Resolve the SDK surface (the checkboxed risk above). **First.**
-2. `models.py`, `goaltree.py` + Tier 2 tests.
-3. `bundle.py` + Tier 1 tests (the hard ones).
-4. `record.py`.
-5. `runner.py` + Tier 4 smoke (now safe — SDK surface known).
-6. `orchestrator.py` + Tier 3 tests.
-7. `trees/engel_security.json`, `main.py`, one full live run.
+2. `models.py`.
+3. `bundle.py` + Tier 1 tests (the thesis-critical unit and its hardest tests —
+   pulled forward; needs only models, a fake completed output, and a fake edge
+   list, not the DAG loader).
+4. `goaltree.py` + Tier 2 tests.
+5. `record.py`.
+6. `runner.py` + Tier 4 smoke (now safe — SDK surface known).
+7. `orchestrator.py` + Tier 3 tests.
+8. `trees/engel_security.json`, `main.py`, one full live run.
