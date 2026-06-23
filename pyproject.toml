@@ -1,0 +1,20 @@
+[project]
+name = "agenty-main"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.13.4",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
+
+[tool.pytest.ini_options]
+markers = ["live: hits the real Claude Agent SDK (network); off by default"]
+addopts = "-m 'not live'"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["agenty*"]
