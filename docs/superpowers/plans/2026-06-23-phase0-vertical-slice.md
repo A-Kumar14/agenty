@@ -138,8 +138,20 @@ import pytest
 from pydantic import ValidationError
 
 from agenty.models import (
-    FileRef, ContextBundle, Finding, NodeOutput, Edge, Subgoal, GoalTree,
+    FileRef, CodeFile, ContextBundle, Finding, NodeOutput, Edge, Subgoal, GoalTree,
 )
+
+
+def test_context_bundle_carries_resolved_content():
+    # The bundle is self-contained: code_context holds file CONTENT, not bare refs,
+    # so render has a single source and the leakage tests cover what the model sees.
+    b = ContextBundle(
+        task="t",
+        code_context=[CodeFile(path="a.py", reason="r", content="X=1")],
+        upstream_findings=["summary text"],
+        constraints=["c"],
+    )
+    assert b.code_context[0].content == "X=1"
 
 
 def test_node_output_round_trips():
@@ -198,9 +210,15 @@ class FileRef(BaseModel):
     reason: str                  # why this node needs it
 
 
+class CodeFile(BaseModel):
+    path: str
+    reason: str
+    content: str                 # resolved file content; bundle is self-contained
+
+
 class ContextBundle(BaseModel):
     task: str
-    code_context: list[FileRef]
+    code_context: list[CodeFile]   # resolved content, NOT bare refs — what the model sees
     upstream_findings: list[str]
     constraints: list[str]
 
@@ -244,7 +262,7 @@ class GoalTree(BaseModel):
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `uv run pytest tests/test_models.py -v`
-Expected: PASS (3 passed)
+Expected: PASS (4 passed)
 
 - [ ] **Step 5: Commit**
 
@@ -265,22 +283,15 @@ git commit -m "feat: pydantic data models for goal tree and findings"
 
 - [ ] **Step 1: Write the failing tests (the hard ones)**
 
+The leakage tests assert against `render_prompt(bundle)` — the single string the model actually receives — not just the bundle object, and they place the sentinel in a field that *could* be dragged along (the whole dep output), so a regression that forwards the raw object would fail them.
+
 ```python
 # tests/test_bundle.py
 import json
 import pytest
 
 from agenty.models import FileRef, Finding, NodeOutput, Edge, Subgoal
-from agenty.bundle import assemble_bundle, BundleError
-
-
-def _recon_output_with_sentinel(sentinel: str) -> NodeOutput:
-    # Sentinel lives ONLY in non-selected fields (findings), never in summary.
-    return NodeOutput(
-        findings=[Finding(id="R1", title=sentinel, severity="low",
-                          location="x:1", evidence=sentinel, proposed_fix=sentinel)],
-        summary="Entry points: /waitlist. Secrets in config. DB via sqlalchemy.",
-    )
+from agenty.bundle import assemble_bundle, render_prompt, BundleError
 
 
 def _write_repo(tmp_path):
@@ -290,40 +301,51 @@ def _write_repo(tmp_path):
     return tmp_path
 
 
-def test_leakage_sentinel_never_reaches_bundle(tmp_path):
+def test_leakage_nonselected_fields_never_reach_what_model_sees(tmp_path):
+    # Sentinel lives in dep fields that are NOT selected (findings + a summary
+    # substring). The edge selects only `summary`. Assert the sentinel reaches
+    # neither the bundle nor the rendered prompt the model is fed. This fails if
+    # anyone later forwards the whole dep object "for convenience".
     sentinel = "ZZZ_RAW_TRANSCRIPT_SENTINEL_8f3a1c_NEVER_FORWARD"
     repo = _write_repo(tmp_path)
     node = Subgoal(id="sec_secrets", description="find secrets", depends_on=["recon"],
                    agent_type="sonnet",
                    code_context=[FileRef(path="core/config.py", reason="secrets")],
                    constraints=["do not edit code"])
-    completed = {"recon": _recon_output_with_sentinel(sentinel)}
+    recon = NodeOutput(
+        findings=[Finding(id="R1", title=sentinel, severity="low",
+                          location="x:1", evidence=sentinel, proposed_fix=sentinel)],
+        summary="Entry points: /waitlist. DB via sqlalchemy.",   # clean: no sentinel
+    )
     edges = [Edge(from_id="recon", to_id="sec_secrets", select=["summary"])]
 
-    bundle = assemble_bundle(node, completed, edges, repo_root=repo)
+    bundle = assemble_bundle(node, {"recon": recon}, edges, repo_root=repo)
 
-    serialized = bundle.model_dump_json()
-    assert sentinel not in serialized   # the invariant: raw fields never leak
+    assert sentinel not in bundle.model_dump_json()
+    assert sentinel not in render_prompt(bundle)   # what the model actually sees
 
 
-def test_only_selected_field_flows(tmp_path):
+def test_only_the_literal_summary_string_flows_not_findings(tmp_path):
     repo = _write_repo(tmp_path)
     node = Subgoal(id="sec_secrets", description="find secrets", depends_on=["recon"],
                    agent_type="sonnet",
                    code_context=[FileRef(path="core/config.py", reason="secrets")],
                    constraints=[])
-    recon = NodeOutput(findings=[Finding(id="R1", title="raw", severity="low",
-                       location="x:1", evidence="raw", proposed_fix="raw")],
+    recon = NodeOutput(findings=[Finding(id="R1", title="RAW-FINDING-TITLE",
+                       severity="low", location="x:1", evidence="raw", proposed_fix="raw")],
                        summary="THE-SUMMARY")
     edges = [Edge(from_id="recon", to_id="sec_secrets", select=["summary"])]
 
     bundle = assemble_bundle(node, {"recon": recon}, edges, repo_root=repo)
 
     assert any("THE-SUMMARY" in f for f in bundle.upstream_findings)
-    assert all("raw" not in f for f in bundle.upstream_findings)
+    assert all("RAW-FINDING-TITLE" not in f for f in bundle.upstream_findings)
+    assert "RAW-FINDING-TITLE" not in render_prompt(bundle)
 
 
-def test_synthesize_gets_only_findings_not_summary(tmp_path):
+def test_synthesize_gets_findings_as_lossless_json_not_summary(tmp_path):
+    # findings-forwarding edges must keep findings as structured data, so a
+    # downstream node can parse them — not flattened to lossy prose.
     repo = _write_repo(tmp_path)
     node = Subgoal(id="synthesize", description="merge", depends_on=["sec_secrets"],
                    agent_type="haiku", code_context=[], constraints=[])
@@ -334,9 +356,13 @@ def test_synthesize_gets_only_findings_not_summary(tmp_path):
 
     bundle = assemble_bundle(node, {"sec_secrets": dep}, edges, repo_root=repo)
 
-    joined = " ".join(bundle.upstream_findings)
-    assert "real finding" in joined
-    assert "INTERNAL-REASONING-DO-NOT-FORWARD" not in joined
+    joined = "\n".join(bundle.upstream_findings)
+    # the forwarded text parses back into Finding-shaped dicts (lossless)
+    parsed = json.loads(joined)
+    assert parsed[0]["location"] == "core/config.py:1"
+    assert parsed[0]["severity"] == "high"
+    # summary (non-selected) never flows
+    assert "INTERNAL-REASONING-DO-NOT-FORWARD" not in render_prompt(bundle)
 
 
 def test_missing_selected_field_is_explicit_error(tmp_path):
@@ -350,7 +376,7 @@ def test_missing_selected_field_is_explicit_error(tmp_path):
         assemble_bundle(node, {"recon": recon}, edges, repo_root=repo)
 
 
-def test_only_scoped_files_are_read(tmp_path):
+def test_only_scoped_files_are_embedded(tmp_path):
     repo = _write_repo(tmp_path)   # contains core/config.py AND db.py
     node = Subgoal(id="sec_secrets", description="x", depends_on=[],
                    agent_type="sonnet",
@@ -359,10 +385,11 @@ def test_only_scoped_files_are_read(tmp_path):
 
     bundle = assemble_bundle(node, {}, [], repo_root=repo)
 
-    paths = [fr.path for fr in bundle.code_context]
+    paths = [cf.path for cf in bundle.code_context]
     assert paths == ["core/config.py"]
-    # db.py content must not appear anywhere in the bundle
-    assert "SELECT 1" not in bundle.model_dump_json()
+    assert "API_KEY = 'sk-LEAK'" in bundle.code_context[0].content   # scoped file IS embedded
+    # db.py (not scoped) appears nowhere in what the model sees
+    assert "SELECT 1" not in render_prompt(bundle)
 ```
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -376,9 +403,10 @@ Expected: FAIL with `ModuleNotFoundError: No module named 'agenty.bundle'`
 # agenty/bundle.py
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
-from agenty.models import ContextBundle, Edge, NodeOutput, Subgoal
+from agenty.models import CodeFile, ContextBundle, Edge, NodeOutput, Subgoal
 
 
 class BundleError(Exception):
@@ -394,19 +422,12 @@ def _select_field(dep_id: str, output: NodeOutput, field: str) -> str:
     if field == "summary":
         return value
     if field == "findings":
-        # Forward a curated text rendering of findings only — never the raw object.
-        return "\n".join(
-            f"[{f.severity}] {f.title} @ {f.location}: {f.proposed_fix}"
-            for f in value
-        )
+        # Forward findings as LOSSLESS JSON so a downstream node gets structured
+        # data it can parse — not a lossy prose digest. Only the findings field
+        # flows; the dep's summary/reasoning never does.
+        return json.dumps([f.model_dump() for f in value])
     # Any other whole field: stringify defensively.
     return str(value)
-
-
-def _read_scoped_file(repo_root: Path, path: str, symbols: list[str]) -> str:
-    text = (repo_root / path).read_text()
-    # Symbol-level slicing is deferred; whole-file read for the slice.
-    return text
 
 
 def assemble_bundle(
@@ -416,7 +437,8 @@ def assemble_bundle(
     repo_root: str | Path,
 ) -> ContextBundle:
     """Build a node's ContextBundle from ONLY its scoped files and edge-selected
-    upstream fields. The dependency's full NodeOutput never enters the bundle."""
+    upstream fields. The dependency's full NodeOutput never enters the bundle, and
+    file content is embedded here so the bundle is the single source for the model."""
     repo_root = Path(repo_root)
     upstream: list[str] = []
     for edge in edges:
@@ -428,18 +450,35 @@ def assemble_bundle(
         for field in edge.select:
             upstream.append(_select_field(edge.from_id, dep_out, field))
 
-    # Resolve scoped files; FileRef list is carried through with content read,
-    # but we store the FileRef metadata in code_context and embed content in task
-    # rendering at runner time. Here we only confirm reads succeed and keep refs.
+    code: list[CodeFile] = []
     for ref in node.code_context:
-        _read_scoped_file(repo_root, ref.path, ref.symbols)
+        # Whole-file read for the slice; symbol-level slicing deferred.
+        content = (repo_root / ref.path).read_text()
+        code.append(CodeFile(path=ref.path, reason=ref.reason, content=content))
 
     return ContextBundle(
         task=node.description,
-        code_context=list(node.code_context),
+        code_context=code,
         upstream_findings=upstream,
         constraints=list(node.constraints),
     )
+
+
+def render_prompt(bundle: ContextBundle) -> str:
+    """The SINGLE assembly path: turn a bundle into the exact string the model
+    sees. Reads ONLY from the bundle — never the disk, never an agent output.
+    The leakage tests run against this output."""
+    parts = [f"TASK:\n{bundle.task}"]
+    if bundle.constraints:
+        parts.append("CONSTRAINTS:\n" + "\n".join(f"- {c}" for c in bundle.constraints))
+    if bundle.upstream_findings:
+        parts.append(
+            "UPSTREAM (curated — assume nothing beyond this):\n"
+            + "\n".join(bundle.upstream_findings)
+        )
+    for cf in bundle.code_context:
+        parts.append(f"FILE {cf.path} (reason: {cf.reason}):\n```\n{cf.content}\n```")
+    return "\n\n".join(parts)
 ```
 
 - [ ] **Step 4: Run tests to verify they pass**
@@ -521,7 +560,7 @@ Create `trees/engel_security.json`:
     },
     {
       "id": "synthesize",
-      "description": "Merge the findings from the three analysis nodes into one deduplicated-by-location report. Do simple collection and light merging only; do not invent new findings. Put a one-paragraph overview in `summary` and the merged list in `findings`.",
+      "description": "Collect the findings from the three analysis nodes into one report. Do simple collection and light merging only — no clever cross-agent dedupe — and do not invent findings not present in the inputs. Put a one-paragraph overview in `summary` and the collected list in `findings`.",
       "depends_on": ["sec_secrets", "sec_injection", "sec_authinput"],
       "agent_type": "haiku",
       "code_context": [],
@@ -791,7 +830,9 @@ git commit -m "feat: jsonl run records and token-based cost"
 
 ### Task 5: Runner + live SDK smoke test
 
-Uses the SDK surface confirmed in Task 0. Adjust the SDK calls below to the exact API recorded in `SDK_NOTES.md` — the structure (build prompt → query → parse `NodeOutput` → read usage) stays the same.
+Uses the SDK surface confirmed in Task 0. The prompt is built by `render_prompt` (the single assembly path from `bundle.py`) — the runner reads ONLY the bundle, never the disk.
+
+**Treat `_query`'s body as a stub to be replaced wholesale by what Task 0 / `SDK_NOTES.md` found — do NOT edit it line-by-line.** The current body assumes `msg.usage` is a dict with `input_tokens`/`output_tokens`; the real surface may differ (usage may arrive only on a final `ResultMessage`, or as an object not a dict). Rewrite the whole `_query` from `SDK_NOTES.md`; everything outside `_query` (render → query → parse → retry-with-count) stays.
 
 **Files:**
 - Create: `agenty/runner.py`
@@ -816,12 +857,13 @@ def test_recon_smoke_produces_summary():
     recon = next(sg for sg in tree.subgoals if sg.id == "recon")
     bundle = assemble_bundle(recon, {}, tree.edges, repo_root=ENGEL_REPO)
 
-    output, usage = run_node(recon, bundle, repo_root=ENGEL_REPO)
+    output, usage, retries = run_node(recon, bundle)
 
     # recon's contract is `summary`, NOT findings — assert against the real contract.
     assert output.summary.strip() != ""
     assert len(output.summary) > 80                    # substantive, not a stub
     assert usage["input_tokens"] > 0 and usage["output_tokens"] > 0
+    assert retries >= 0
 ```
 
 Register the marker — add to `pyproject.toml`:
@@ -839,17 +881,17 @@ Expected: deselected (0 selected by default due to `-m 'not live'`). It must not
 
 - [ ] **Step 3: Write the implementation**
 
-Adapt the three SDK-specific lines (marked) to `SDK_NOTES.md`. `MODEL_FOR` maps `agent_type` to the concrete model id discovered at install.
+The prompt comes from `render_prompt` (single path, no disk read here). `MODEL_FOR` maps `agent_type` to the concrete model id discovered at install. The retry loop lives inside ONE async function so there is exactly one `asyncio.run` per node (avoids tearing down/recreating the event loop between retries, and avoids the "cannot be called from a running event loop" crash when Phase 1 parallelizes). `run_node` returns the retry count so the record captures SDK-output flakiness.
 
 ```python
 # agenty/runner.py
 from __future__ import annotations
 
 import asyncio
-from pathlib import Path
 
 import claude_agent_sdk as sdk   # ADAPT: real import from SDK_NOTES.md
 
+from agenty.bundle import render_prompt
 from agenty.models import ContextBundle, NodeOutput, Subgoal
 
 MODEL_FOR = {                    # ADAPT: real model ids
@@ -867,23 +909,12 @@ _SYSTEM = (
 )
 
 
-def _render_prompt(bundle: ContextBundle, repo_root: Path) -> str:
-    parts = [f"TASK:\n{bundle.task}\n"]
-    if bundle.constraints:
-        parts.append("CONSTRAINTS:\n" + "\n".join(f"- {c}" for c in bundle.constraints))
-    if bundle.upstream_findings:
-        parts.append("UPSTREAM (curated, do not assume anything beyond this):\n"
-                     + "\n".join(bundle.upstream_findings))
-    for ref in bundle.code_context:
-        content = (Path(repo_root) / ref.path).read_text()
-        parts.append(f"FILE {ref.path} (reason: {ref.reason}):\n```\n{content}\n```")
-    return "\n\n".join(parts)
-
-
 async def _query(prompt: str, model: str) -> tuple[str, dict]:
+    # STUB — replace this entire body with the real surface from SDK_NOTES.md.
+    # Do not edit line-by-line; usage may arrive as an object (not a dict) and
+    # only on a final ResultMessage. Return (full_text, {"input_tokens", "output_tokens"}).
     text_parts: list[str] = []
     usage = {"input_tokens": 0, "output_tokens": 0}
-    # ADAPT: option name (`model=`) and message/usage access from SDK_NOTES.md
     async for msg in sdk.query(prompt=prompt, options=sdk.ClaudeAgentOptions(
             system_prompt=_SYSTEM, model=model)):
         if hasattr(msg, "content"):
@@ -896,27 +927,31 @@ async def _query(prompt: str, model: str) -> tuple[str, dict]:
     return "".join(text_parts), usage
 
 
-def run_node(node: Subgoal, bundle: ContextBundle, repo_root: str
-             ) -> tuple[NodeOutput, dict]:
-    """Run one node as an independent SDK query. Retry once on validation failure."""
-    prompt = _render_prompt(bundle, Path(repo_root))
-    model = MODEL_FOR[node.agent_type]
-
+async def _run_node_async(prompt: str, model: str, node_id: str
+                          ) -> tuple[NodeOutput, dict, int]:
     last_err: Exception | None = None
-    for _ in range(2):                       # initial try + one retry
-        raw, usage = asyncio.run(_query(prompt, model))
+    for attempt in range(2):                 # initial try + one retry
+        raw, usage = await _query(prompt, model)
         try:
             text = raw[raw.index("{"): raw.rindex("}") + 1]
-            return NodeOutput.model_validate_json(text), usage
+            return NodeOutput.model_validate_json(text), usage, attempt
         except Exception as e:               # noqa: BLE001 - retry on any parse failure
             last_err = e
-    raise ValueError(f"node {node.id} output did not validate: {last_err}")
+    raise ValueError(f"node {node_id} output did not validate: {last_err}")
+
+
+def run_node(node: Subgoal, bundle: ContextBundle) -> tuple[NodeOutput, dict, int]:
+    """Run one node as an independent SDK query. Returns (output, usage, retries).
+    One asyncio.run per node; the retry loop is inside the async function."""
+    prompt = render_prompt(bundle)           # single assembly path; reads only the bundle
+    model = MODEL_FOR[node.agent_type]
+    return asyncio.run(_run_node_async(prompt, model, node.id))
 ```
 
 - [ ] **Step 4: Run the live smoke test explicitly (requires API access)**
 
 Run: `uv run pytest tests/test_runner_live.py -v -m live`
-Expected: PASS (1 passed). If it fails on the SDK call shape, fix the three ADAPT points against `SDK_NOTES.md` and rerun. This is the moment the SDK surface is proven against real output.
+Expected: PASS (1 passed). If it fails on the SDK call shape, rewrite the `_query` body from `SDK_NOTES.md` and rerun. This is the moment the SDK surface is proven against real output.
 
 - [ ] **Step 5: Commit**
 
@@ -955,8 +990,8 @@ def _ok_output(nid):
 def test_happy_path_runs_all_nodes_in_order(tmp_path):
     tree = load_tree("trees/engel_security.json")
 
-    def fake_runner(node, bundle, repo_root):
-        return _ok_output(node.id), {"input_tokens": 10, "output_tokens": 5}
+    def fake_runner(node, bundle):                       # returns (output, usage, retries)
+        return _ok_output(node.id), {"input_tokens": 10, "output_tokens": 5}, 0
 
     out = tmp_path / "run.jsonl"
     statuses = run_tree(tree, runner=fake_runner, repo_root=".", out_path=out)
@@ -968,13 +1003,28 @@ def test_happy_path_runs_all_nodes_in_order(tmp_path):
     assert json.loads(lines[-1])["kind"] == "run_summary"
 
 
+def test_retries_are_recorded(tmp_path):
+    tree = load_tree("trees/engel_security.json")
+
+    def fake_runner(node, bundle):
+        retries = 1 if node.id == "recon" else 0
+        return _ok_output(node.id), {"input_tokens": 10, "output_tokens": 5}, retries
+
+    out = tmp_path / "run.jsonl"
+    run_tree(tree, runner=fake_runner, repo_root=".", out_path=out)
+
+    recon_rec = next(json.loads(l) for l in out.read_text().splitlines()
+                     if json.loads(l).get("node_id") == "recon")
+    assert recon_rec["validation_retries"] == 1          # threaded out of run_node, not hardcoded
+
+
 def test_node_that_raises_is_marked_failed_run_continues(tmp_path):
     tree = load_tree("trees/engel_security.json")
 
-    def fake_runner(node, bundle, repo_root):
+    def fake_runner(node, bundle):
         if node.id == "sec_secrets":
             raise RuntimeError("boom")
-        return _ok_output(node.id), {"input_tokens": 10, "output_tokens": 5}
+        return _ok_output(node.id), {"input_tokens": 10, "output_tokens": 5}, 0
 
     statuses = run_tree(tree, runner=fake_runner, repo_root=".",
                         out_path=tmp_path / "run.jsonl")
@@ -987,10 +1037,10 @@ def test_node_that_raises_is_marked_failed_run_continues(tmp_path):
 def test_dependency_failure_skips_dependents(tmp_path):
     tree = load_tree("trees/engel_security.json")
 
-    def fake_runner(node, bundle, repo_root):
+    def fake_runner(node, bundle):
         if node.id == "recon":
             raise RuntimeError("recon down")
-        return _ok_output(node.id), {"input_tokens": 10, "output_tokens": 5}
+        return _ok_output(node.id), {"input_tokens": 10, "output_tokens": 5}, 0
 
     statuses = run_tree(tree, runner=fake_runner, repo_root=".",
                         out_path=tmp_path / "run.jsonl")
@@ -1022,11 +1072,12 @@ from typing import Callable
 
 from agenty.bundle import assemble_bundle
 from agenty.goaltree import topological_order
-from agenty.models import GoalTree, NodeOutput, Status
+from agenty.models import ContextBundle, GoalTree, NodeOutput, Status, Subgoal
 from agenty.prices import cost_usd
 from agenty.record import NodeRecord, RunSummary, write_records
 
-Runner = Callable[..., tuple[NodeOutput, dict]]
+# runner(node, bundle) -> (output, usage, retries)
+Runner = Callable[[Subgoal, ContextBundle], tuple[NodeOutput, dict, int]]
 
 
 def run_tree(tree: GoalTree, runner: Runner, repo_root: str, out_path: Path
@@ -1053,7 +1104,7 @@ def run_tree(tree: GoalTree, runner: Runner, repo_root: str, out_path: Path
         bundle = assemble_bundle(node, completed, tree.edges, repo_root=Path(repo_root))
         start = time.monotonic()
         try:
-            output, usage = runner(node, bundle, repo_root)
+            output, usage, retries = runner(node, bundle)
             completed[nid] = output
             statuses[nid] = "ok"
             in_tok = usage.get("input_tokens", 0)
@@ -1062,7 +1113,7 @@ def run_tree(tree: GoalTree, runner: Runner, repo_root: str, out_path: Path
                 node_id=nid, status="ok", model=node.agent_type,
                 input_tokens=in_tok, output_tokens=out_tok,
                 cost_usd=cost_usd(node.agent_type, in_tok, out_tok),
-                wall_clock_s=time.monotonic() - start, validation_retries=0))
+                wall_clock_s=time.monotonic() - start, validation_retries=retries))
         except Exception:                                  # noqa: BLE001 - non-fatal
             statuses[nid] = "failed"
             records.append(NodeRecord(
@@ -1084,7 +1135,7 @@ def run_tree(tree: GoalTree, runner: Runner, repo_root: str, out_path: Path
 - [ ] **Step 4: Run tests to verify they pass**
 
 Run: `uv run pytest tests/test_orchestrator.py -v`
-Expected: PASS (3 passed)
+Expected: PASS (4 passed)
 
 - [ ] **Step 5: Commit**
 
