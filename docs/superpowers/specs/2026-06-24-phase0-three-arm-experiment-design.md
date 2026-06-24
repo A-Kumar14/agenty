@@ -126,11 +126,43 @@ Repos (the controlled variable is size/coupling):
 6 tasks = 3 shapes × 2 repos. Same shape on both repos so size is attributable,
 not confounded with shape.
 
+### Tree shape is a controlled variable, pinned per task-type
+
+Every task's tree must have real **fan-out/fan-in (≥1 handoff edge)**. This is
+load-bearing, not a nicety: an arm only differs from another arm where there is a
+handoff to curate or a file-set to scope. A flat single-node task makes A, B, and
+C nearly identical — it can't move any gap, and it would **pad the majority count
+with a structurally non-discriminating task.** Every tree needs enough structure
+that the three arms genuinely diverge.
+
+But mandatory multi-node trees introduce a **third uncontrolled axis** if authored
+freehand: the decomposition itself would vary across tasks, and a B−A gap could be
+the tree shape rather than the curation. Repo size is controlled (held across the
+pair) and shape is controlled (held across repos); tree structure must be pinned
+the same way. So: **author one canonical tree shape per task-type, instantiate it
+twice** (Engel + Quarry) with repo-specific files but **identical node/edge
+structure.**
+- security → the slice's shape (recon → parallel analysts → synthesize).
+- add-feature → one canonical shape, authored once, reused on both repos.
+- refactor → one canonical shape, authored once, reused on both repos.
+
+Without this, "3 shapes × 2 repos" silently degrades into "6 bespoke trees" and
+the factorial cleanliness leaks out through tree authoring.
+
 **Quarry gate (first action of the task-authoring step):** size one real task on
 Quarry and measure the dump arm's actual context. If a typical task pulls only
-4–5 clean files, Quarry isn't buying the size contrast — look further for a repo
-with genuine cross-file coupling (tangle, not raw file count) that the author
-still knows cold.
+4–5 clean files, Quarry isn't buying the size contrast.
+
+**Bounded fallback if the gate fails.** Quarry was chosen *because* it's the one
+large repo the author knows cold, so a gate failure likely means no ready
+alternative — and an open-ended repo hunt is exactly the timebox-blowing risk
+avoided everywhere else. So the fallback is fixed in advance, not discovered
+mid-experiment: **run the experiment Engel-only and explicitly downgrade the
+verdict's external validity to "holds on small repos; size-generalization
+untested."** A small-repo result is still a real go/no-go under the staged kill
+structure, just with a stated ceiling on generality. Do **not** slip the timebox
+to hunt for a repo. (A brief look for an obviously-coupled repo the author already
+knows is fine; an open search is not.)
 
 **Why size matters / why Engel-only would be invalid:** curation's benefit scales
 with the context-to-relevant ratio. Engel at ~25 files barely handicaps the dump
@@ -142,9 +174,11 @@ floor for a valid result.
 Each task folder holds **six** authored artifacts. Five existed implicitly in the
 slice; the sixth (ground-truth key) is new and load-bearing.
 
-1. **Shared goal tree** — the DAG for the task. Must have real fan-out/fan-in (≥1
-   handoff edge) so curation has something to do. (The slice's
-   `engel_security.json` is the template for the Engel-security task.)
+1. **Shared goal tree** — the DAG for the task, an instance of its task-type's
+   **canonical shape** (see "Tree shape is a controlled variable"): identical
+   node/edge structure to the same shape on the other repo, repo-specific files.
+   Real fan-out/fan-in required. (The slice's `engel_security.json` is the
+   security shape's Engel instance.)
 2. **Arm A relevant-file set** — authored independently, before B (see Arm A rule).
 3. **Arm C ideal per-node context** — unconstrained ideal.
 4. **Arm B scoped tree** — per-node `FileRef`s + whole-field edges (Stage 2 only;
@@ -247,10 +281,16 @@ selection.
   skill; the planner is the required confirmation (see ceiling above).
 - **Ground-truth completeness on Quarry** — flag low-confidence recall where the
   key can't be guaranteed complete.
-- **Synthesize inflation** — slice run f4db3303: synthesize (haiku) emitted 3928
-  output tokens vs 4365 input, for a "collect + light merge, no new findings" job.
-  Once outputs are persisted (Unit 2), check `len(synthesize.findings) ==
-  sum(analysis nodes' findings)`, not more; more = the merge is inventing, which
-  would distort any arm's quality.
+- **Synthesize inflation — a quality-validity precondition, not a passive check.**
+  Slice run f4db3303: synthesize (haiku) emitted 3928 output tokens vs 4365 input,
+  for a "collect + light merge, no new findings" job. The hazard is **arm-correlated**:
+  A passes full upstream `NodeOutput` while B/C pass less, so synthesize is fed
+  different amounts per arm — if it invents findings, the inflation plausibly
+  varies *with the arm*, turning a merge bug into a fake quality signal that
+  correlates with the thing under test. Therefore, on any tree with a synthesize
+  node, **`len(synthesize.findings) == sum(upstream nodes' findings)` is a
+  precondition for trusting that task's quality grades.** If synthesize inflates on
+  a task, **that task's quality axis is invalid until the merge is fixed** — do not
+  grade or score it.
 - **Quarry sizing gate** — if a typical Quarry task pulls only 4–5 clean files,
   the size contrast is absent and the second repo is wasted; look further.
