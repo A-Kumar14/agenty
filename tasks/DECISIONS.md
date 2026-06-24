@@ -59,6 +59,34 @@ So, non-negotiable:
 - **A precision item's absence claim is valid only across the surface actually
   read** — record, per precision item, what was read to justify the absence.
 
+### Precision items are unfalsifiable from outside — author conservatively
+A recall finding is checkable (point at a line); a precision item is a *universal
+absence claim* over a surface only the author read, so **nobody but the author can
+verify it.** That makes precision items the highest-bias-risk part of every key.
+The protection is the recorded read-surface — but only if the recorded surface is
+the *complete* relevant surface, not a convenient subset.
+- On the remaining tasks, the precision items are where a rushed read does the most
+  invisible damage.
+- On the three **Quarry** tasks (`complete: false`), author precision items **most
+  conservatively: claim absence over LESS, not more.** When in doubt on a Quarry
+  precision item, **cut it** rather than risk inverting the probe. A shorter honest
+  checklist beats a longer one with a backwards item.
+- A precision claim must be scoped to exactly what was verified (e.g. "email body
+  AND headers" only after checking both — not "email-template safe" from body
+  escaping alone).
+
+### Stage-2 B-authoring independence (do NOT rescue B)
+When B's per-node scoping is authored (Stage 2 only), **do not reach in to add a
+file just because the frozen key revealed a finding lives there.** Concretely:
+Arm C's `sec_authinput` is given `routes.py` because *ideal* context includes it —
+that is correct and makes C a real ceiling. But B's `sec_authinput` gets whatever
+the typed-handoff mechanism's scoping produces. **If the mechanism does not route
+`routes.py` to `sec_authinput`, B misses no-auth — and that miss IS the experiment**
+telling you the mechanism has a recall hole on the dominant finding. The critical
+flag exists to surface exactly this (B misses no-auth while A and C catch it is
+*not* "equal quality"). Authoring B to avoid the miss destroys the B−C gap on the
+finding that matters most. Author B honestly against the mechanism's output.
+
 ### Authoring is a fresh exhaustive read per key, not "replicate"
 Each of the six keys is its own exhaustive read with its own misclassification
 risk. There is no pattern to replicate beyond the folder layout and the
