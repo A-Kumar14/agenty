@@ -14,7 +14,7 @@ MODEL_FOR = {
 
 _SYSTEM = (
     "You are a security analysis agent. Use ONLY the context provided in the user "
-    "message — never assume code, files, or findings beyond it. Report concrete, "
+    "message; never assume code, files, or findings beyond it. Report concrete, "
     "evidence-backed security findings; quote the offending line in `evidence`. "
     "Do not modify code."
 )
@@ -36,8 +36,8 @@ def _get_client() -> anthropic.Anthropic:
 def run_node(node: Subgoal, bundle: ContextBundle) -> tuple[NodeOutput, dict, int]:
     """Run one node as an independent, one-shot SDK completion.
 
-    Returns (output, usage, retries). The prompt is built by render_prompt — the
-    single assembly path — so the model sees only the curated bundle. Structured
+    Returns (output, usage, retries). The prompt is built by render_prompt (the
+    single assembly path), so the model sees only the curated bundle. Structured
     outputs (messages.parse with output_format) guarantee the response validates
     against NodeOutput, so no JSON scraping is needed; we still retry once in case
     a response is truncated or refused."""
@@ -65,4 +65,6 @@ def run_node(node: Subgoal, bundle: ContextBundle) -> tuple[NodeOutput, dict, in
             return output, usage, attempt
         except Exception as e:  # noqa: BLE001 - retry once on any failure
             last_err = e
-    raise ValueError(f"node {node.id} did not produce valid output: {last_err}")
+    raise ValueError(
+        f"node {node.id} did not produce valid output: {last_err}"
+    ) from last_err

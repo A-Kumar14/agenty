@@ -52,7 +52,7 @@
     },
     {
       "id": "synthesize",
-      "description": "Collect the findings from the three analysis nodes into one report. Do simple collection and light merging only — no clever cross-agent dedupe — and do not invent findings not present in the inputs. Put a one-paragraph overview in `summary` and the collected list in `findings`.",
+      "description": "Collect the findings from the three analysis nodes into one report. Do simple collection and light merging only (no clever cross-agent dedupe), and do not invent findings not present in the inputs. Put a one-paragraph overview in `summary` and the collected list in `findings`.",
       "depends_on": ["sec_secrets", "sec_injection", "sec_authinput"],
       "agent_type": "haiku",
       "code_context": [],
