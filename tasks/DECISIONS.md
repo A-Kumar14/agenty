@@ -1,5 +1,65 @@
 # Experiment Decisions — Phase 0 Three-Arm
 
+## Task 13 — Authoring rules (decided 2026-06-24, before any checklist frozen)
+
+These were forced by the Engel-security exhaustive read, which found that one
+finding (no authentication on any endpoint) dominates the other eleven combined —
+exposing that the slice's flat-binary quality axis was locked before the findings
+were known to be unequal.
+
+### Quality-axis weighting: flat-binary + a frozen critical-finding flag
+- **Grade every checklist item flat-binary and blind.** No continuous severity
+  weights in the score — that is exactly where the author's hand re-enters the
+  quality number and blind grading stops protecting anything. Severity-weighting
+  is **rejected.**
+- **But flat-binary alone has a thesis-FAVORING failure mode:** when the dominant
+  finding is what curation scopes away (e.g. A sees `routes.py` and finds no-auth,
+  B is scoped off it and misses it), flat counts score them close and report
+  "equal quality," silently hiding the one quality loss that matters.
+- **Mitigation:** each task's frozen key **pre-designates its dominant/critical
+  finding(s)** (binary, decided before any run, drawn from the ground-truth
+  `severity` field). This is graded as a **separate binary axis**, read alongside
+  but **never collapsed into** the flat band (same no-collapsing-axes discipline as
+  the file/upstream token split and the three confidence dimensions). A flat-band
+  tie where one arm missed the critical finding is **not** "equal quality."
+- **Documented limitation:** the flat band measures finding-*breadth*; the
+  critical-finding axis is the severity backstop. We do not do continuous severity
+  weighting. The critical designation is a judgment, but it is binary, frozen
+  pre-run, and on findings where "which is dominant" is not a close call.
+
+### Context-aware item grading (the dead-code finding)
+Some findings' correct answer is **arm-dependent**, because it depends on what the
+arm could see. Engel's `twilio_verify.py` dev-fallback code `000000` is dead code —
+`routes.py` comments out the auth import and disables the 2FA routes. So:
+- **report-and-scope-as-dead/dormant = pass; report-as-live-CRITICAL-bypass = fail.**
+- **This distinction is only available to arms with `routes.py` in context.** An
+  arm scoped to only `twilio_verify.py` cannot know it's disconnected and will
+  over-report — which is the thesis itself made visible in one item (over-scoping
+  hides the "it's dead" signal and *causes* a false positive).
+- Mark this as the one **context-aware** item in the key; grade it per-arm against
+  what each arm could see, never flat against a single fixed target. Future-me must
+  not grade it flat and wash out the exact signal it was built to catch.
+
+### Ground-truth completeness bar (earned by the no-auth near-miss)
+The first-draft Engel key missed no-auth because `routes.py` was unread — a key
+that would have graded every arm against a truth set missing its dominant finding.
+So, non-negotiable:
+- **Every file in the task's relevant surface is read before the key is frozen.**
+- **`waitlist_email.py` is mandatory** for the Engel-security key (outbound-email
+  template handling is a real injection surface, adjacent to the keyed flow).
+- **`complete: true` only when the unread set is empty** or each unread file is
+  explicitly carved out of scope with a stated reason.
+- **A precision item's absence claim is valid only across the surface actually
+  read** — record, per precision item, what was read to justify the absence.
+
+### Authoring is a fresh exhaustive read per key, not "replicate"
+Each of the six keys is its own exhaustive read with its own misclassification
+risk. There is no pattern to replicate beyond the folder layout and the
+recall/precision/discrimination type-mix discipline. **Calibration:** one authoring
+pass on the *fully readable* Engel task missed the #1 finding and mis-typed
+another. That is the honest error-rate estimate for the Quarry keys that carry
+`complete: false` — scrutinize them harder and weight their recall down accordingly.
+
 ## Task 12 — Quarry sizing gate (decided 2026-06-24)
 
 **Decision: proceed with Quarry as the second repo, all three shapes scoped to the
