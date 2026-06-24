@@ -61,3 +61,24 @@ class GoalTree(BaseModel):
     goal: str
     subgoals: list[Subgoal]
     edges: list[Edge]
+
+
+class Proposal(BaseModel):
+    id: str
+    title: str
+    target: str           # file or symbol the change touches
+    rationale: str
+    sketch: str           # short description of the change; NOT applied to the repo
+
+
+class ProposalOutput(BaseModel):
+    proposals: list[Proposal]
+    summary: str
+
+
+# task_type -> the NodeOutput-shaped schema all three arms of that task use
+OUTPUT_SCHEMAS: dict[str, type[BaseModel]] = {
+    "security": NodeOutput,
+    "add-feature": ProposalOutput,
+    "refactor": ProposalOutput,
+}
