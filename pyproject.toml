@@ -3,6 +3,7 @@ name = "agenty-main"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "anthropic>=0.111.0",
     "pydantic>=2.13.4",
 ]
 

@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+import anthropic
+
+from agenty.bundle import render_prompt
+from agenty.models import ContextBundle, NodeOutput, Subgoal
+
+# agent_type -> concrete model id (aliases, per the Claude API reference)
+MODEL_FOR = {
+    "haiku": "claude-haiku-4-5",
+    "sonnet": "claude-sonnet-4-6",
+    "opus": "claude-opus-4-8",
+}
+
+_SYSTEM = (
+    "You are a security analysis agent. Use ONLY the context provided in the user "
+    "message — never assume code, files, or findings beyond it. Report concrete, "
+    "evidence-backed security findings; quote the offending line in `evidence`. "
+    "Do not modify code."
+)
+
+_MAX_TOKENS = 8192
+
+# Lazily constructed so importing this module never requires ANTHROPIC_API_KEY
+# (keeps the deterministic test suite collectable without a key).
+_client: anthropic.Anthropic | None = None
+
+
+def _get_client() -> anthropic.Anthropic:
+    global _client
+    if _client is None:
+        _client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from env
+    return _client
+
+
+def run_node(node: Subgoal, bundle: ContextBundle) -> tuple[NodeOutput, dict, int]:
+    """Run one node as an independent, one-shot SDK completion.
+
+    Returns (output, usage, retries). The prompt is built by render_prompt — the
+    single assembly path — so the model sees only the curated bundle. Structured
+    outputs (messages.parse with output_format) guarantee the response validates
+    against NodeOutput, so no JSON scraping is needed; we still retry once in case
+    a response is truncated or refused."""
+    prompt = render_prompt(bundle)
+    model = MODEL_FOR[node.agent_type]
+
+    client = _get_client()
+    last_err: Exception | None = None
+    for attempt in range(2):  # initial try + one retry
+        try:
+            resp = client.messages.parse(
+                model=model,
+                max_tokens=_MAX_TOKENS,
+                system=_SYSTEM,
+                messages=[{"role": "user", "content": prompt}],
+                output_format=NodeOutput,
+            )
+            output = resp.parsed_output
+            if output is None:  # refusal or truncation -> no parsed object
+                raise ValueError(f"no parsed output (stop_reason={resp.stop_reason})")
+            usage = {
+                "input_tokens": resp.usage.input_tokens,
+                "output_tokens": resp.usage.output_tokens,
+            }
+            return output, usage, attempt
+        except Exception as e:  # noqa: BLE001 - retry once on any failure
+            last_err = e
+    raise ValueError(f"node {node.id} did not produce valid output: {last_err}")
