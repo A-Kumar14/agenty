@@ -556,26 +556,33 @@ from agenty.models import CodeFile, ContextBundle
 from agenty.tokensplit import split_input_tokens
 
 
-def test_split_counts_file_and_upstream_segments_separately():
+def test_split_counts_file_and_upstream_with_node_model():
     bundle = ContextBundle(
         task="t",
         code_context=[CodeFile(path="a.py", reason="r", content="FILE TEXT")],
         upstream_findings=["UPSTREAM TEXT ONE", "UPSTREAM TEXT TWO"],
         constraints=["c"],
     )
-    # fake counter: 1 token per whitespace word, deterministic, no network
-    counter = lambda text: len(text.split())
+    seen_models = []
+    # counter is (text, model) -> int; deterministic, no network
+    def counter(text, model):
+        seen_models.append(model)
+        return len(text.split())
 
-    split = split_input_tokens(bundle, "claude-haiku-4-5", counter)
+    split = split_input_tokens(bundle, "claude-sonnet-4-6", counter)
 
-    assert split["file_input_tokens"] == counter("FILE TEXT")
-    assert split["upstream_input_tokens"] == counter("UPSTREAM TEXT ONE\nUPSTREAM TEXT TWO")
+    assert split["file_input_tokens"] == 2          # "FILE TEXT"
+    assert split["upstream_input_tokens"] == 6       # two 3-word lines
+    assert set(seen_models) == {"claude-sonnet-4-6"} # node's model used, not a pinned one
 
 
-def test_empty_segments_are_zero():
+def test_empty_segments_are_zero_without_calling_counter():
     bundle = ContextBundle(task="t", code_context=[], upstream_findings=[], constraints=[])
-    split = split_input_tokens(bundle, "claude-haiku-4-5", lambda t: len(t.split()))
+    called = []
+    split = split_input_tokens(bundle, "claude-haiku-4-5",
+                               lambda text, model: called.append(1) or 0)
     assert split == {"file_input_tokens": 0, "upstream_input_tokens": 0}
+    assert called == []                               # empty segments skip the counter
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -592,24 +599,26 @@ from typing import Callable
 
 from agenty.models import ContextBundle
 
-Counter = Callable[[str], int]
+# (text, model) -> token count. Model-aware so each node is counted with its own
+# tokenizer, not a pinned one.
+Counter = Callable[[str, str], int]
 
 
 def split_input_tokens(bundle: ContextBundle, model: str, counter: Counter) -> dict:
-    """Attribute input tokens to the file segment vs the upstream segment.
-    Diagnostic only; the run's true cost uses the API's reported usage total.
-    `counter(text) -> int` is injectable so tests need no network."""
+    """Attribute input tokens to the file segment vs the upstream segment, using the
+    node's own model. Diagnostic only; the run's true cost uses the API's reported
+    usage total. `counter(text, model) -> int` is injectable so tests need no network."""
     files_text = "\n".join(cf.content for cf in bundle.code_context)
     upstream_text = "\n".join(bundle.upstream_findings)
     return {
-        "file_input_tokens": counter(files_text) if files_text else 0,
-        "upstream_input_tokens": counter(upstream_text) if upstream_text else 0,
+        "file_input_tokens": counter(files_text, model) if files_text else 0,
+        "upstream_input_tokens": counter(upstream_text, model) if upstream_text else 0,
     }
 
 
-def anthropic_counter(client, model: str) -> Counter:
-    """Real counter backed by the Messages count_tokens endpoint."""
-    def _count(text: str) -> int:
+def anthropic_counter(client) -> Counter:
+    """Real model-aware counter backed by the Messages count_tokens endpoint."""
+    def _count(text: str, model: str) -> int:
         if not text:
             return 0
         r = client.messages.count_tokens(
@@ -888,7 +897,7 @@ def test_run_cell_persists_and_is_detected_done(tmp_path):
 
     assert not cell_done(runs, "engel_security", "A", 1)
     run_cell(str(d), arm="A", run=1, runs_root=runs, runner=fake_runner,
-             counter=lambda t: len(t.split()))
+             counter=lambda text, model=None: len(text.split()))
     assert cell_done(runs, "engel_security", "A", 1)
     data = json.loads((runs / "engel_security" / "A" / "run1.json").read_text())
     assert data["nodes"][0]["output"]["summary"] == "srecon"
@@ -964,13 +973,12 @@ def run_cell(task_folder: str, arm: str, run: int, runs_root: Path,
 
 def run_matrix(task_folders: list[str], arms: list[str], runs: int,
                runs_root: Path, counter=None) -> None:
-    """Resumable: skip any cell already persisted. Real runs pass the real counter."""
-    from agenty.tokensplit import anthropic_counter
-    import anthropic
+    """Resumable: skip any cell already persisted. Real runs use the model-aware
+    count_tokens counter, so each node's split is counted with its own tokenizer."""
     if counter is None:
-        client = anthropic.Anthropic()
-        # per-model counters built lazily inside run_cell via split; here pass a generic one
-        counter = lambda text: anthropic_counter(client, "claude-haiku-4-5")(text)
+        import anthropic
+        from agenty.tokensplit import anthropic_counter
+        counter = anthropic_counter(anthropic.Anthropic())   # (text, model) -> int
     for folder in task_folders:
         task_id = Path(folder).name
         for arm in arms:
@@ -1000,44 +1008,80 @@ git commit -m "feat: resumable per-cell experiment harness"
 
 **Files:**
 - Create: `agenty/grading.py`
+- Modify: `agenty/goaltree.py` (add `find_sink`)
 - Test: `tests/test_grading.py`
 
-- [ ] **Step 1: Write the failing test**
+- [ ] **Step 1: Add `find_sink` to `agenty/goaltree.py`**
+
+```python
+def find_sink(tree: GoalTree) -> str:
+    """The single sink node — no outgoing edges. Grading reads this node's output
+    (the final report), not whatever is last in topo order, which varies by tree
+    shape. Canonical trees are single-sink; more than one is an authoring error."""
+    sinks = [sg.id for sg in tree.subgoals
+             if sg.id not in {e.from_id for e in tree.edges}]
+    if len(sinks) != 1:
+        raise TreeError(f"expected exactly one sink node, found {sinks}")
+    return sinks[0]
+```
+
+- [ ] **Step 2: Write the failing test**
 
 ```python
 # tests/test_grading.py
 import json
 from pathlib import Path
 
+import pytest
+
+from agenty.goaltree import find_sink, TreeError
+from agenty.models import Edge, GoalTree, Subgoal
 from agenty.grading import export_grading_sheet, rejoin_grades
 
 
-def _cell(runs, task, arm, run, summary):
+def _cell(runs, task, arm, run, summary, node_id="synthesize"):
     p = Path(runs) / task / arm / f"run{run}.json"
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps({"task": task, "arm": arm, "run": run, "nodes": [
-        {"node_id": "synthesize", "status": "ok", "output": {"findings": [], "summary": summary}}]}))
+        {"node_id": "recon", "status": "ok", "output": {"findings": [], "summary": "recon-text"}},
+        {"node_id": node_id, "status": "ok", "output": {"findings": [], "summary": summary}}]}))
 
 
-def test_export_is_blind_and_shuffled(tmp_path):
+def _sg(i, d):
+    return Subgoal(id=i, description=i, depends_on=d, agent_type="haiku",
+                   code_context=[], constraints=[])
+
+
+def test_find_sink_returns_terminal_node():
+    tree = GoalTree(goal="g", subgoals=[_sg("recon", []), _sg("synthesize", ["recon"])],
+                    edges=[Edge(from_id="recon", to_id="synthesize", select=["summary"])])
+    assert find_sink(tree) == "synthesize"
+
+
+def test_find_sink_rejects_multiple_sinks():
+    bad = GoalTree(goal="g", subgoals=[_sg("a", []), _sg("b", [])], edges=[])
+    with pytest.raises(TreeError):
+        find_sink(bad)
+
+
+def test_export_is_blind_shuffled_and_grades_the_sink(tmp_path):
     runs = tmp_path / "runs"
     for arm in ("A", "C"):
         for r in (1, 2, 3):
-            _cell(runs, "engel_security", arm, r, f"{arm}-run{r}-summary")
+            _cell(runs, "engel_security", arm, r, f"{arm}-run{r}-SINK")
     checklist = [f"item{i}" for i in range(8)]
 
     sheet = export_grading_sheet(runs, "engel_security", checklist, arms=["A", "C"],
-                                 out_dir=tmp_path / "grading", seed=0)
+                                 sink_node_id="synthesize", out_dir=tmp_path / "grading", seed=0)
 
-    blob = json.dumps(sheet["entries"])
-    assert "A" not in [e.get("arm") for e in sheet["entries"]]   # no arm label on entries
-    assert all("arm" not in e for e in sheet["entries"])
+    assert all("arm" not in e for e in sheet["entries"])          # no arm label leaks
     assert "checklist" in sheet and len(sheet["checklist"]) == 8
-    assert len(sheet["entries"]) == 6                            # 2 arms x 3 runs
-    # the hidden key maps anonymized id -> (arm, run), stored separately
+    assert len(sheet["entries"]) == 6                             # 2 arms x 3 runs
+    assert all("SINK" in e["output"] for e in sheet["entries"])   # graded the sink, not recon
+    assert all("recon-text" not in e["output"] for e in sheet["entries"])
     keyfile = json.loads((tmp_path / "grading" / "engel_security.key.json").read_text())
-    assert set(keyfile.values()) == {["A", 1], ["A", 2], ["A", 3],
-                                     ["C", 1], ["C", 2], ["C", 3]} or len(keyfile) == 6
+    assert set(map(tuple, keyfile.values())) == {
+        ("A", 1), ("A", 2), ("A", 3), ("C", 1), ("C", 2), ("C", 3)}
 
 
 def test_rejoin_maps_grades_back_to_arms(tmp_path):
@@ -1049,12 +1093,12 @@ def test_rejoin_maps_grades_back_to_arms(tmp_path):
     assert joined[("C", 2)] == [True, True, True]
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [ ] **Step 3: Run test to verify it fails**
 
 Run: `uv run pytest tests/test_grading.py -v`
 Expected: FAIL — `ModuleNotFoundError: No module named 'agenty.grading'`
 
-- [ ] **Step 3: Write `agenty/grading.py`**
+- [ ] **Step 4: Write `agenty/grading.py`**
 
 ```python
 from __future__ import annotations
@@ -1064,34 +1108,34 @@ import random
 from pathlib import Path
 
 
-def _final_summary(cell: dict) -> str:
-    """The graded artifact = the terminal node's output summary + findings/proposals."""
-    node = cell["nodes"][-1]
-    out = node.get("output") or {}
+def _sink_output(cell: dict, sink_node_id: str) -> str:
+    """The graded artifact = the SINK node's output (the final report), located by
+    id — not whatever is last in node order, which varies by tree shape."""
+    node = next((n for n in cell["nodes"] if n["node_id"] == sink_node_id), None)
+    out = (node or {}).get("output") or {}
     items = out.get("findings", out.get("proposals", []))
     return json.dumps({"summary": out.get("summary", ""), "items": items}, indent=2)
 
 
 def export_grading_sheet(runs_root: Path, task: str, checklist: list[str],
-                         arms: list[str], out_dir: Path, seed: int = 0) -> dict:
+                         arms: list[str], sink_node_id: str, out_dir: Path,
+                         seed: int = 0) -> dict:
     """Emit an arm-anonymized, shuffled grading sheet + a separate hidden key."""
     runs_root, out_dir = Path(runs_root), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     cells = []
     for arm in arms:
-        arm_dir = runs_root / task / arm
-        for cell_file in sorted(arm_dir.glob("run*.json")):
+        for cell_file in sorted((runs_root / task / arm).glob("run*.json")):
             run = int(cell_file.stem.replace("run", ""))
             cells.append((arm, run, json.loads(cell_file.read_text())))
 
-    rng = random.Random(seed)
-    rng.shuffle(cells)
+    random.Random(seed).shuffle(cells)
 
     entries, key = [], {}
     for i, (arm, run, cell) in enumerate(cells):
         eid = f"e{i}"
-        entries.append({"id": eid, "output": _final_summary(cell)})  # NO arm label
+        entries.append({"id": eid, "output": _sink_output(cell, sink_node_id)})  # NO arm label
         key[eid] = [arm, run]
 
     sheet = {"task": task, "checklist": checklist, "entries": entries}
@@ -1106,16 +1150,16 @@ def rejoin_grades(keyfile: Path, graded: dict[str, list[bool]]) -> dict:
     return {tuple(key[eid]): grades for eid, grades in graded.items()}
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [ ] **Step 5: Run test to verify it passes**
 
 Run: `uv run pytest tests/test_grading.py -v`
-Expected: PASS (2 passed)
+Expected: PASS (4 passed)
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
-git add agenty/grading.py tests/test_grading.py
-git commit -m "feat: blind grading export (anonymized + shuffled) and re-join"
+git add agenty/grading.py agenty/goaltree.py tests/test_grading.py
+git commit -m "feat: find_sink + blind grading export (anonymized, shuffled, sink-graded)"
 ```
 
 ---
@@ -1141,21 +1185,29 @@ def test_quality_band_is_min_max_fraction():
     assert quality_band(grades) == (0.75, 1.0)
 
 
-def test_bands_overlap_means_equal_quality():
-    a = {"C": (0.5, 0.9), "A": (0.6, 0.8)}      # overlap -> equal
-    cost = {"C": 1000, "A": 2000}                # C cheaper
-    assert c_beats_a_on_task(a["C"], a["A"], cost["C"], cost["A"], n_items=8) is True
+def test_equal_quality_overlap_and_cheaper_wins():
+    # bands overlap -> equal; C >=25% cheaper -> win
+    assert c_beats_a_on_task((0.5, 0.9), (0.6, 0.8), c_cost=1000, a_cost=2000, n_items=8) is True
 
 
 def test_c_worse_quality_by_more_than_one_item_loses_even_if_cheaper():
     # 8-item checklist: one item = 0.125. C band entirely >1 item below A.
-    c_band, a_band = (0.20, 0.30), (0.70, 0.90)
-    assert c_beats_a_on_task(c_band, a_band, c_cost=500, a_cost=2000, n_items=8) is False
+    assert c_beats_a_on_task((0.20, 0.30), (0.70, 0.90), c_cost=500, a_cost=2000, n_items=8) is False
 
 
 def test_equal_quality_but_not_cheaper_enough_loses():
     # bands overlap (equal), but C saves <25%
     assert c_beats_a_on_task((0.5, 0.9), (0.5, 0.9), c_cost=1800, a_cost=2000, n_items=8) is False
+
+
+def test_c_better_quality_and_cheaper_wins():
+    # C band entirely ABOVE A, and cheaper -> clean win
+    assert c_beats_a_on_task((0.85, 1.0), (0.40, 0.55), c_cost=900, a_cost=2000, n_items=8) is True
+
+
+def test_c_better_quality_but_pricier_is_not_a_rule_A_win():
+    # Rule A is cost-at-equal-quality: a more-expensive C is NOT a win even if better.
+    assert c_beats_a_on_task((0.85, 1.0), (0.40, 0.55), c_cost=2200, a_cost=2000, n_items=8) is False
 
 
 def test_gate_verdict_requires_majority():
@@ -1194,23 +1246,26 @@ def cost_median(totals: list[int]) -> float:
     return statistics.median(totals)
 
 
-def _bands_overlap(b1: tuple[float, float], b2: tuple[float, float]) -> bool:
-    return b1[0] <= b2[1] and b2[0] <= b1[1]
-
-
 def c_beats_a_on_task(c_band, a_band, c_cost, a_cost, n_items: int) -> bool:
-    """Rule A, per task, C vs A: equal-quality-and-materially-cheaper."""
+    """Rule A, per task: does the challenger (C) beat the baseline (A) on
+    cost-at-equal-quality? Three explicit cases, no dead state:
+
+      1. C clearly WORSE  — C's whole band > 1 item below A's whole band  -> False
+      2. C equal-within-tol OR better quality                            -> cost decides
+      3. cost decides = C must be materially (>=25%) cheaper than A
+
+    (Stage 2 reuses this with B in C's place for B-vs-A; B beating A on
+    quality is a live outcome there, which is exactly why case 2/3 must treat
+    'challenger better quality' correctly — better-but-pricier is still not a
+    Rule-A win.)"""
     tol = QUALITY_TOLERANCE_ITEMS / n_items
-    if _bands_overlap(c_band, a_band):
-        quality_equal = True
-    else:
-        # C must not be more than one item below A's whole band
-        quality_equal = (a_band[0] - c_band[1]) <= tol
-        if c_band[1] < a_band[0] and (a_band[0] - c_band[1]) > tol:
-            return False        # real quality loss
-    if not quality_equal:
+    # Case 1: challenger strictly worse — entire band more than one item below A.
+    if (a_band[0] - c_band[1]) > tol:
         return False
-    saving = (a_cost - c_cost) / a_cost if a_cost else 0.0
+    # Cases 2 & 3: equal-within-tol or better -> Rule A requires a real cost saving.
+    if a_cost <= 0:
+        return False
+    saving = (a_cost - c_cost) / a_cost
     return saving >= MIN_COST_SAVING
 
 
@@ -1224,7 +1279,7 @@ def gate_verdict(per_task: dict[str, bool], n_tasks: int) -> dict:
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `uv run pytest tests/test_gate.py -v`
-Expected: PASS (5 passed)
+Expected: PASS (7 passed)
 
 - [ ] **Step 5: Full suite green + commit**
 
@@ -1354,9 +1409,12 @@ Expected: no `INFLATION` lines. If any fire, **that task's quality axis is inval
 uv run python -c "
 from pathlib import Path; import glob, json
 from agenty.grading import export_grading_sheet
+from agenty.goaltree import load_tree, find_sink
 for f in sorted(glob.glob('tasks/*')):
     t = Path(f).name; cl = json.load(open(f+'/checklist.json'))['items']
-    export_grading_sheet(Path('runs'), t, cl, arms=['A','C'], out_dir=Path('grading'))
+    sink = find_sink(load_tree(f+'/tree.json'))
+    export_grading_sheet(Path('runs'), t, cl, arms=['A','C'],
+                         sink_node_id=sink, out_dir=Path('grading'))
 "
 ```
 
