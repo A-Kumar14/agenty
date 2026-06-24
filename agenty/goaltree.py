@@ -34,3 +34,14 @@ def topological_order(tree: GoalTree) -> list[str]:
         return list(TopologicalSorter(graph).static_order())
     except CycleError as e:
         raise TreeError(f"dependency cycle: {e}") from e
+
+
+def find_sink(tree: GoalTree) -> str:
+    """The single sink node — no outgoing edges. Grading reads this node's output
+    (the final report), not whatever is last in topo order, which varies by tree
+    shape. Canonical trees are single-sink; more than one is an authoring error."""
+    sinks = [sg.id for sg in tree.subgoals
+             if sg.id not in {e.from_id for e in tree.edges}]
+    if len(sinks) != 1:
+        raise TreeError(f"expected exactly one sink node, found {sinks}")
+    return sinks[0]
