@@ -49,7 +49,8 @@ def _get_client() -> anthropic.Anthropic:
     return _client
 
 
-def run_node(node: Subgoal, bundle: ContextBundle) -> tuple[NodeOutput, dict, int]:
+def run_node(node: Subgoal, bundle: ContextBundle,
+             output_schema: type = NodeOutput) -> tuple[object, dict, int]:
     """Run one node as an independent, one-shot SDK completion.
 
     Returns (output, usage, retries). The prompt is built by render_prompt (the
@@ -69,7 +70,7 @@ def run_node(node: Subgoal, bundle: ContextBundle) -> tuple[NodeOutput, dict, in
                 max_tokens=_MAX_TOKENS,
                 system=_SYSTEM,
                 messages=[{"role": "user", "content": prompt}],
-                output_format=NodeOutput,
+                output_format=output_schema,
             )
             output = resp.parsed_output
             if output is None:  # refusal or truncation -> no parsed object

@@ -41,7 +41,7 @@ def run_tree(tree: GoalTree, runner: Runner, repo_root: str, out_path: Path
         start = time.monotonic()
         try:
             bundle = assemble_bundle(node, completed, tree.edges, repo_root=Path(repo_root))
-            output, usage, retries = runner(node, bundle)
+            output, usage, retries = runner(node, bundle, NodeOutput)
             completed[nid] = output
             statuses[nid] = "ok"
             in_tok = usage.get("input_tokens", 0)

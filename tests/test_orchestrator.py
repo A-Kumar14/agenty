@@ -48,7 +48,7 @@ def _tree():
 def test_happy_path_runs_all_nodes_in_order(tmp_path):
     tree = _tree()
 
-    def fake_runner(node, bundle):                       # returns (output, usage, retries)
+    def fake_runner(node, bundle, schema=None):                       # returns (output, usage, retries)
         return _ok_output(node.id), {"input_tokens": 10, "output_tokens": 5}, 0
 
     out = tmp_path / "run.jsonl"
@@ -64,7 +64,7 @@ def test_happy_path_runs_all_nodes_in_order(tmp_path):
 def test_retries_are_recorded(tmp_path):
     tree = _tree()
 
-    def fake_runner(node, bundle):
+    def fake_runner(node, bundle, schema=None):
         retries = 1 if node.id == "recon" else 0
         return _ok_output(node.id), {"input_tokens": 10, "output_tokens": 5}, retries
 
@@ -79,7 +79,7 @@ def test_retries_are_recorded(tmp_path):
 def test_node_that_raises_is_marked_failed_run_continues(tmp_path):
     tree = _tree()
 
-    def fake_runner(node, bundle):
+    def fake_runner(node, bundle, schema=None):
         if node.id == "sec_secrets":
             raise RuntimeError("boom")
         return _ok_output(node.id), {"input_tokens": 10, "output_tokens": 5}, 0
@@ -95,7 +95,7 @@ def test_node_that_raises_is_marked_failed_run_continues(tmp_path):
 def test_dependency_failure_skips_dependents(tmp_path):
     tree = _tree()
 
-    def fake_runner(node, bundle):
+    def fake_runner(node, bundle, schema=None):
         if node.id == "recon":
             raise RuntimeError("recon down")
         return _ok_output(node.id), {"input_tokens": 10, "output_tokens": 5}, 0
@@ -119,7 +119,7 @@ def test_engel_tree_file_paths_all_resolve(tmp_path):
     catches a mis-authored path in engel_security.json before the live run."""
     tree = load_tree("trees/engel_security.json")
 
-    def fake_runner(node, bundle):
+    def fake_runner(node, bundle, schema=None):
         return _ok_output(node.id), {"input_tokens": 1, "output_tokens": 1}, 0
 
     statuses = run_tree(tree, runner=fake_runner, repo_root=ENGEL_REPO,
