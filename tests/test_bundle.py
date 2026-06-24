@@ -2,7 +2,7 @@ import json
 import pytest
 
 from agenty.models import FileRef, Finding, NodeOutput, Edge, Subgoal
-from agenty.bundle import assemble_bundle, render_prompt, BundleError
+from agenty.bundle import assemble_bundle, render_prompt, BundleError, _select_field
 
 
 def _write_repo(tmp_path):
@@ -92,3 +92,22 @@ def test_only_scoped_files_are_embedded(tmp_path):
     assert paths == ["core/config.py"]
     assert "API_KEY = 'sk-LEAK'" in bundle.code_context[0].content
     assert "SELECT 1" not in render_prompt(bundle)
+
+
+def test_select_star_returns_whole_output_json():
+    out = NodeOutput(findings=[Finding(id="F1", title="t", severity="low",
+                     location="x:1", evidence="e", proposed_fix="f")], summary="s")
+    whole = _select_field("recon", out, "*")
+    restored = NodeOutput.model_validate_json(whole)
+    assert restored == out
+
+
+def test_select_summary_still_returns_plain_string():
+    out = NodeOutput(findings=[], summary="THE-SUMMARY")
+    assert _select_field("recon", out, "summary") == "THE-SUMMARY"
+
+
+def test_select_unknown_field_raises_bundleerror():
+    out = NodeOutput(findings=[], summary="s")
+    with pytest.raises(BundleError):
+        _select_field("recon", out, "nope")

@@ -10,20 +10,21 @@ class BundleError(Exception):
     """Raised when an edge selects a field that does not exist on the dependency."""
 
 
-def _select_field(dep_id: str, output: NodeOutput, field: str) -> str:
+def _select_field(dep_id: str, output, field: str) -> str:
+    """Forward one whole field of a dependency output, or the entire output
+    when field == '*'. Schema-agnostic: works for NodeOutput, ProposalOutput, etc."""
+    if field == "*":
+        return output.model_dump_json()
     if not hasattr(output, field):
         raise BundleError(
-            f"edge from {dep_id} selects '{field}', not a field of NodeOutput"
+            f"edge from {dep_id} selects '{field}', not a field of {type(output).__name__}"
         )
     value = getattr(output, field)
-    if field == "summary":
+    if isinstance(value, str):
         return value
-    if field == "findings":
-        # Forward findings as LOSSLESS JSON so a downstream node gets structured
-        # data it can parse — not a lossy prose digest. Only the findings field
-        # flows; the dep's summary/reasoning never does.
-        return json.dumps([f.model_dump() for f in value])
-    # Any other whole field: stringify defensively.
+    if isinstance(value, list):
+        # list of pydantic items (findings/proposals) -> lossless JSON
+        return json.dumps([v.model_dump() for v in value])
     return str(value)
 
 
