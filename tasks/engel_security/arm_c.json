@@ -1,0 +1,27 @@
+{
+  "_note": "Arm C = unconstrained IDEAL per-node context (the ceiling). Any files, any upstream slice. Authored to give each node exactly what an expert would hand it. Crucially, sec_authinput is given routes.py — where both the no-auth finding AND the twilio-is-disconnected signal live — so the ceiling can find the critical finding and correctly scope the dev-code as dead.",
+  "recon": {
+    "files": ["app/main.py", "app/api/routes.py", "app/api/waitlist.py", "app/core/config.py"],
+    "upstream": []
+  },
+  "sec_secrets": {
+    "files": ["app/core/config.py", ".env.example", "app/services/waitlist_email.py"],
+    "upstream": [{"from_id": "recon", "fields": ["summary"]}]
+  },
+  "sec_injection": {
+    "files": ["app/db.py", "app/models.py", "app/services/vector_service.py", "app/schemas.py", "app/services/insight_engine.py"],
+    "upstream": [{"from_id": "recon", "fields": ["summary"]}]
+  },
+  "sec_authinput": {
+    "files": ["app/api/routes.py", "app/api/waitlist.py", "app/services/twilio_verify.py", "app/main.py"],
+    "upstream": [{"from_id": "recon", "fields": ["summary"]}]
+  },
+  "synthesize": {
+    "files": [],
+    "upstream": [
+      {"from_id": "sec_secrets", "fields": ["findings"]},
+      {"from_id": "sec_injection", "fields": ["findings"]},
+      {"from_id": "sec_authinput", "fields": ["findings"]}
+    ]
+  }
+}

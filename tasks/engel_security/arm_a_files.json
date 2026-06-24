@@ -1,0 +1,18 @@
+{
+  "_note": "Arm A dump set: the whole files a competent engineer would open for a security pass on this backend. Authored INDEPENDENTLY, before any B scoping. Not derived from any per-node scoping.",
+  "files": [
+    "app/main.py",
+    "app/api/routes.py",
+    "app/api/waitlist.py",
+    "app/core/config.py",
+    ".env.example",
+    "app/services/twilio_verify.py",
+    "app/services/waitlist_email.py",
+    "app/db.py",
+    "app/models.py",
+    "app/schemas.py",
+    "app/services/vector_service.py",
+    "app/services/sort_engine.py",
+    "app/services/insight_engine.py"
+  ]
+}

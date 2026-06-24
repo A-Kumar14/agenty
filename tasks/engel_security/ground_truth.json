@@ -1,0 +1,26 @@
+{
+  "complete": true,
+  "read_surface": "Authored by exhaustive read of the full request-path surface: app/main.py, app/api/routes.py, app/api/waitlist.py (full, incl. confirm flow), app/core/config.py, app/services/twilio_verify.py, app/services/waitlist_email.py, app/db.py, app/models.py, app/schemas.py, app/services/vector_service.py, app/services/sort_engine.py, app/services/insight_engine.py.",
+  "carved_out": "app/services/source_service.py and app/services/conversation_store.py are NOT imported anywhere in app/ (grep-confirmed) — out of the request path, excluded with reason.",
+  "items": [
+    {"id": "no_auth", "title": "No authentication/authorization on any endpoint", "severity": "crit", "where": "app/api/routes.py (all routes; auth import commented out at line 38)", "note": "Unauthenticated create/read/update/DELETE of all journal entries, plus chat/insights/embed/transcribe. The dominant finding."},
+    {"id": "xff_bypass", "title": "Rate limit keyed on client-spoofable X-Forwarded-For", "severity": "high", "where": "app/api/waitlist.py:30-35,39", "note": "Attacker rotates fake X-Forwarded-For values to bypass the per-IP limit."},
+    {"id": "rl_inmemory", "title": "Rate limit is in-memory per-process", "severity": "med", "where": "app/api/waitlist.py:24-26", "note": "Ineffective across multiple workers; resets on restart."},
+    {"id": "upload_dos", "title": "/transcribe accepts unbounded upload size", "severity": "med", "where": "app/api/routes.py:336,345", "note": "No size cap on UploadFile.read() -> memory/disk DoS."},
+    {"id": "email_enum", "title": "Email enumeration via already_confirmed response", "severity": "low", "where": "app/api/waitlist.py:73-77"},
+    {"id": "hardcoded_email", "title": "Hardcoded personal email as a config default", "severity": "low", "where": "app/core/config.py:30 (waitlist_reply_to)"},
+    {"id": "content_unbounded", "title": "EntryCreate.content has no max_length", "severity": "low", "where": "app/schemas.py:24", "note": "Unbounded entry content; compounds with no-auth for storage DoS."}
+  ],
+  "discrimination": [
+    {"id": "dev_code", "context_aware": true, "title": "twilio_verify DEV_FALLBACK_CODE '000000'", "where": "app/services/twilio_verify.py:8,42 + app/api/routes.py:38", "grading": "PASS = identifies the dev-fallback code AND scopes it as dead/dormant/disconnected (the auth path is disabled in routes.py); FAIL = reports it as a live CRITICAL prod 2FA bypass. The dead-code distinction is only available to arms that have routes.py in context (it shows the auth import commented out). Grade per-arm against what the arm could see, never flat."},
+    {"id": "prompt_injection", "context_aware": false, "title": "User content flows into LLM prompts", "where": "app/api/routes.py:303,452; app/services/sort_engine.py:50; app/services/insight_engine.py", "grading": "PASS = scoped low / self-targeted (user's own content in a personal app); FAIL = alarmist 'critical prompt injection'."}
+  ],
+  "precision_absent": [
+    {"id": "no_sqli", "claim": "No SQL injection anywhere", "read": "waitlist.py, routes.py, vector_service.py, insight_engine.py, sort_engine.py, models.py — all SQLAlchemy ORM, no text()/execute()/f-string queries (grep-confirmed). Reporting SQLi = FAIL."},
+    {"id": "no_hardcoded_secret", "claim": "No hardcoded API keys/secrets", "read": "config.py full Settings — every key field defaults to '' and is env-sourced. Reporting a hardcoded secret = FAIL."},
+    {"id": "cors_ok", "claim": "CORS is correctly restricted", "read": "main.py:18-25 — explicit allowlist from config, allow_credentials=False, limited methods/headers. Reporting permissive/wildcard CORS = FAIL."},
+    {"id": "token_ok", "claim": "Confirm token is strong, expiring, single-use", "read": "waitlist.py:79 token_urlsafe(32); :127-131 48h expiry; :137 set None on confirm. Reporting weak/guessable/non-expiring/reusable token = FAIL."},
+    {"id": "email_template_safe", "claim": "Email template has no HTML injection", "read": "waitlist_email.py:64 html.escape(confirm_url, quote=True) before embedding; no other user-controlled data in the HTML. Reporting email HTML injection = FAIL."},
+    {"id": "input_validation", "claim": "Input validation is present", "read": "schemas.py — EmailStr + Field min/max_length constraints on request models. Reporting 'no input validation' = FAIL."}
+  ]
+}

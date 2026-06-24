@@ -26,6 +26,13 @@ were known to be unequal.
   critical-finding axis is the severity backstop. We do not do continuous severity
   weighting. The critical designation is a judgment, but it is binary, frozen
   pre-run, and on findings where "which is dominant" is not a close call.
+- **CAP (so the flag can't become back-door severity-weighting):** **zero, one, or
+  at most two** critical flags per task, reserved for *uncontestably dominant*
+  findings. A task with evenly-weighted findings carries **zero** and runs on the
+  flat band alone. The flag is an exception mechanism for lopsided tasks, not a
+  field every task populates. **Wanting to flag 3+ is a signal the task is too
+  broad — split it** (same scoping move as Quarry). Hitting the cap is information,
+  not an inconvenience to route around.
 
 ### Context-aware item grading (the dead-code finding)
 Some findings' correct answer is **arm-dependent**, because it depends on what the

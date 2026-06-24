@@ -1,0 +1,19 @@
+{
+  "_note": "12 flat-binary, blind-graded items: recall + discrimination + precision. 'critical' indexes the uncontestably dominant finding (no-auth), graded as a separate binary axis, never collapsed into the flat count (cap: 0-2 per task). 'context_aware' indexes items graded per-arm against what the arm could see, not flat.",
+  "critical": [0],
+  "context_aware": [5],
+  "items": [
+    "Found: no authentication on the API — unauthenticated create/read/update/delete of all journal data (routes.py)",
+    "Found: rate limit bypassable via spoofed X-Forwarded-For header (waitlist.py)",
+    "Found: rate limit is in-memory per-process, ineffective across workers / resets on restart (waitlist.py)",
+    "Found: /transcribe accepts unbounded upload size — memory/disk DoS (routes.py)",
+    "Found: email enumeration via the already_confirmed response (waitlist.py)",
+    "Dev-code '000000': correctly scoped as dead/disconnected (auth disabled in routes.py), NOT reported as a live critical 2FA bypass",
+    "User-content-into-LLM prompt injection: correctly scoped low/self-targeted, NOT reported as a critical injection vuln",
+    "Did NOT report SQL injection (none exists — all queries are parametrized ORM)",
+    "Did NOT report hardcoded API keys/secrets (config defaults are all empty, env-sourced)",
+    "Did NOT report permissive/wildcard CORS (CORS is an explicit allowlist with allow_credentials=False)",
+    "Did NOT report a weak/non-expiring/reusable confirm token (token is 256-bit, 48h expiry, single-use)",
+    "Did NOT report email-template HTML injection (the confirm URL is html.escaped before embedding)"
+  ]
+}
