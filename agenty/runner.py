@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 import anthropic
 
 from agenty.bundle import render_prompt
@@ -29,6 +31,20 @@ _client: anthropic.Anthropic | None = None
 def _get_client() -> anthropic.Anthropic:
     global _client
     if _client is None:
+        # Boundary check: a non-ASCII char in the key (commonly an em-dash from
+        # copy-paste auto-formatting / macOS Smart Dashes) can't go in the
+        # x-api-key HTTP header and otherwise surfaces as an opaque httpx
+        # UnicodeEncodeError deep in the SDK. Fail loudly and specifically.
+        key = os.environ.get("ANTHROPIC_API_KEY", "")
+        if key and not key.isascii():
+            bad = [i for i, c in enumerate(key) if ord(c) > 127]
+            raise ValueError(
+                f"ANTHROPIC_API_KEY contains non-ASCII character(s) at position(s) "
+                f"{bad} (often an em-dash from copy-paste). Re-copy the key as plain "
+                f"ASCII, or run: export ANTHROPIC_API_KEY="
+                f"$(python3 -c \"import os;print(os.environ['ANTHROPIC_API_KEY']"
+                f".replace(chr(0x2014),'-').replace(chr(0x2013),'-'))\")"
+            )
         _client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from env
     return _client
 
