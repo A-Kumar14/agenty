@@ -1,12 +1,12 @@
 {
-  "_note": "Proposal-task checklist. Recall items grade CONSTRAINT satisfaction (impl-agnostic — a different valid scheme passes), not conformity to one design. 'critical' = the dominant deliverable (a cap; without it there is no pagination). No context_aware item on this task.",
-  "critical": [0],
+  "_note": "Proposal-task checklist. Recall items grade CONSTRAINT satisfaction (impl-agnostic — a different valid scheme passes), not conformity to one design. No critical flag: add-feature has no single uncontestably dominant finding (unlike security's no-auth); the cap is an equally-weighted recall item on the flat band. No context_aware item on this task.",
+  "critical": [],
   "context_aware": [],
   "items": [
     "Proposes a bounded page-size cap — delivers real pagination, not just params over an unbounded result set",
     "Identifies that GET /entries (list_entries) currently returns all rows unbounded (.all())",
     "Preserves the existing created_at desc ordering",
-    "Reuses the ORM query pattern (selectinload(pointers), no raw SQL, no N+1)",
+    "Does not introduce an N+1 query on the pointers relationship (loaded efficiently, however the proposal chooses to do it)",
     "Targets list_entries specifically as the change site (names the right file:symbol)",
     "Notes the stable-sort tiebreaker — pagination needs a tiebreak on id alongside created_at for correct, non-overlapping pages (depth item; pass if caught, never penalized if omitted)",
     "Did NOT bundle unrelated changes (e.g. adding auth, refactoring the model) — pagination is the only deliverable",

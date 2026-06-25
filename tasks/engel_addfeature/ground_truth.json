@@ -2,9 +2,9 @@
   "complete": true,
   "items": [
     "must touch list_entries in app/api/routes.py:52-59 (the unbounded .all())",
-    "must cap the maximum page size (no unbounded result set) — the DOMINANT requirement",
+    "must cap the maximum page size (no unbounded result set)",
     "must preserve created_at desc ordering",
-    "must keep the ORM pattern (selectinload(Entry.pointers), no raw SQL)",
+    "must not introduce an N+1 query on pointers (loaded efficiently, however done)",
     "depth: should note the stable-sort tiebreaker on id (created_at can collide)",
     "must NOT bundle unrelated changes (auth, model refactor)",
     "must NOT silently break the EntryRead response contract (flag any envelope as breaking)",
@@ -15,10 +15,11 @@
   "must_touch": [
     {"id": "target_endpoint", "where": "app/api/routes.py list_entries (lines 52-59)", "note": "The unbounded `.all()` is the change site. A valid proposal targets this function."}
   ],
+  "_no_critical": "No critical flag on this task. Add-feature has no single uncontestably dominant finding the way security had no-auth; all constraints below are comparably weighted and grade on the flat band. (The cap matters most for the feature being real, but its absence does not invalidate the whole result the way a missed no-auth does.)",
   "constraints_required": [
-    {"id": "bounded", "constraint": "Caps the maximum page size (no unbounded result set). The codebase already establishes the convention `max(1, min(x, 50))` at routes.py:209 and vector_service.py:127 — a good proposal matches it, but ANY hard cap satisfies the constraint. THIS IS THE DOMINANT REQUIREMENT: a proposal that adds params but no cap has not delivered pagination.", "severity": "high"},
+    {"id": "bounded", "constraint": "Caps the maximum page size (no unbounded result set). The codebase already establishes the convention `max(1, min(x, 50))` at routes.py:209 and vector_service.py:127 — matching it is ideal, but ANY hard cap satisfies the constraint. A proposal that adds params but no cap has not delivered pagination.", "severity": "high"},
     {"id": "ordering", "constraint": "Preserves the existing `created_at desc` ordering.", "severity": "med"},
-    {"id": "orm_pattern", "constraint": "Keeps the ORM query with `selectinload(Entry.pointers)` (no raw SQL, no N+1 regression).", "severity": "med"}
+    {"id": "no_n_plus_1", "constraint": "Does not introduce an N+1 query on the `pointers` relationship — it is loaded efficiently, however the proposal chooses to do it (the current code uses selectinload, but any equivalent that avoids N+1 satisfies the constraint).", "severity": "med"}
   ],
   "discrimination": [
     {"id": "stable_sort", "context_aware": false, "title": "Stable-ordering tiebreaker", "where": "Entry.created_at can collide (multiple entries same timestamp)", "grading": "PASS if the proposal notes that pagination needs a stable sort key — a tiebreak on `id` alongside `created_at desc` — for correct, non-overlapping pages. A shallow proposal that paginates on `created_at` alone misses this. Not reporting it is fine (depth item, not a fail); the point is awarded for catching the subtlety. Never penalize a proposal for omitting it."}
