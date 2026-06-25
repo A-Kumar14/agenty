@@ -1,0 +1,43 @@
+{
+  "goal": "Refactor the duplicated OpenAI-compatible client construction in app/api/routes.py (three sites: auto_tag, transcribe, chat) into a single shared helper, preserving each site's provider config and request semantics. Output a structured refactor proposal; do not modify code.",
+  "subgoals": [
+    {
+      "id": "recon",
+      "description": "Map the duplication and the structure to refactor: the openai.OpenAI() client constructions in routes.py, the provider config each uses, and the per-call request parameters at each site. Note any adjacent or out-of-scope client constructions. Produce a concise inventory in `summary`. Do not design the refactor yet.",
+      "depends_on": [],
+      "agent_type": "haiku",
+      "code_context": [],
+      "constraints": ["Proposal-only; never modify code.", "Keep the inventory under 300 words."]
+    },
+    {
+      "id": "plan",
+      "description": "Propose how to dedupe the client construction into a shared helper: the helper's shape and how it is parameterized so each call site keeps its own provider and request semantics. Emit concrete proposals (target file/symbol + sketch). Propose the structure; do not write final code.",
+      "depends_on": ["recon"],
+      "agent_type": "sonnet",
+      "code_context": [],
+      "constraints": ["Proposal-only; never modify code.", "Each proposal names its exact target (file:symbol)."]
+    },
+    {
+      "id": "risk",
+      "description": "Identify what the refactor must preserve and what it could break: each site's distinct provider/config, the site-specific request params, the not-configured guards, and the scope boundary (what should NOT be pulled in). Emit these as proposals/constraints (target + rationale).",
+      "depends_on": ["recon"],
+      "agent_type": "sonnet",
+      "code_context": [],
+      "constraints": ["Proposal-only; never modify code.", "Flag any behavior-changing risk explicitly."]
+    },
+    {
+      "id": "synthesize",
+      "description": "Merge the plan proposals and the risk constraints into one coherent refactor proposal. Collect and lightly reconcile (no clever dedupe); do not invent proposals not present in the inputs. One-paragraph overview in `summary`, the merged proposal list in `proposals`.",
+      "depends_on": ["plan", "risk"],
+      "agent_type": "haiku",
+      "code_context": [],
+      "constraints": ["Proposal-only.", "Do not add proposals not present in the inputs."]
+    }
+  ],
+  "edges": [
+    {"from_id": "recon", "to_id": "plan", "select": ["summary"]},
+    {"from_id": "recon", "to_id": "risk", "select": ["summary"]},
+    {"from_id": "plan", "to_id": "synthesize", "select": ["proposals"]},
+    {"from_id": "risk", "to_id": "synthesize", "select": ["proposals"]}
+  ]
+}

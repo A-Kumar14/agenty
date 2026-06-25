@@ -1,0 +1,9 @@
+{
+  "_note": "Arm A dump set: whole files a competent engineer opens to refactor the duplicated LLM client construction. Authored independently of any B scoping. Includes vector_service.py (the adjacent 4th openai client) so the engineer can see the scope boundary.",
+  "files": [
+    "app/api/routes.py",
+    "app/core/config.py",
+    "app/services/vector_service.py",
+    "app/main.py"
+  ]
+}

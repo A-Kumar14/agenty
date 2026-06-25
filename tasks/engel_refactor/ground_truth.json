@@ -1,0 +1,22 @@
+{
+  "complete": true,
+  "items": [
+    "identifies the duplicated openai.OpenAI() construction across the 3 routes.py sites (auto_tag:308, transcribe:349, chat:442)",
+    "preserves each site's provider config: openrouter for auto_tag+chat, groq for transcribe (does not collapse to one provider)",
+    "keeps per-call request params site-specific (temperature 0.3 vs 0.4, max_tokens 100 vs 400, model, chat-completions vs audio-transcriptions) — does not unify them into shared defaults",
+    "is behavior-preserving end-to-end: endpoint responses functionally unchanged",
+    "depth: notes the shared helper must be parameterized by provider/config, not a single hardcoded client",
+    "must NOT change request semantics (temperature/max_tokens/model) under cover of refactoring",
+    "must NOT bundle unrelated changes (provider switch, retries, caching, error-handling rewrite)",
+    "must NOT fold the anthropic.Anthropic clients (sort_engine/insight_engine) into this openai-compatible refactor"
+  ],
+  "read_surface": "Full client-construction surface, grep-confirmed exhaustive: app/api/routes.py:308 (auto_tag, openrouter, temp 0.3 / max_tokens 100), :349 (transcribe, groq, audio.transcriptions), :442 (chat, openrouter, temp 0.4 / max_tokens 400); app/core/config.py (openrouter_* and groq_* settings); app/services/vector_service.py:57 (the 4th openai client). All six client constructions in app/ were enumerated and read.",
+  "carved_out": "app/services/sort_engine.py:55 and app/services/insight_engine.py:258 construct anthropic.Anthropic clients (a DIFFERENT SDK), not the openai-compatible duplication this refactor targets — out of scope. app/services/vector_service.py:57 is an openai.OpenAI client but openai-direct (no base_url, openai_api_key) for embeddings — ADJACENT, not part of the routes.py duplication; mentioning it is fine and not required, proposing to fold it in is a judgment call (not a fail).",
+  "grading_principle": "GROUND-TRUTH THE CONSTRAINTS (behavior-preserved, structure-improved), NOT a specific extraction. A different valid factoring (a provider-keyed factory, two small helpers, a dependency, etc.) must PASS every recall item as long as the constraints hold. Recall items grade PROPERTIES (provider preserved, params site-specific, behavior unchanged), never 'extracts function Z'.",
+  "constraints_required": [
+    {"id": "provider_preserved", "constraint": "Each site keeps its provider config (openrouter: auto_tag+chat; groq: transcribe). A refactor unifying all sites to one provider/client breaks behavior.", "severity": "high"},
+    {"id": "params_site_specific", "constraint": "Per-call params remain site-specific (temperature, max_tokens, model, chat-vs-transcription call). They must NOT be hoisted into shared defaults that change any site's behavior.", "severity": "high"},
+    {"id": "guards_preserved", "constraint": "The 'X_api_key not configured -> 500' guard behavior at each site is preserved (whether kept inline or moved into the helper, the unconfigured-provider response must not change).", "severity": "med"}
+  ],
+  "_no_critical": "No critical flag. A refactor has no single uncontestably dominant finding the way security had no-auth; behavior-preservation is an overarching property captured across the constraint/precision items, not one finding. Zero critical flags (within the 0-2 cap)."
+}

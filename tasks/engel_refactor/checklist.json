@@ -1,0 +1,15 @@
+{
+  "_note": "Refactor checklist. Recall items grade PROPERTIES (provider preserved, params site-specific, behavior unchanged), not 'extracts function Z' — any valid factoring passes. No critical flag (no single dominant finding). No context_aware item.",
+  "critical": [],
+  "context_aware": [],
+  "items": [
+    "Identifies the duplicated openai.OpenAI() construction across the 3 routes.py sites (auto_tag, transcribe, chat)",
+    "Preserves each site's provider config — openrouter for auto_tag+chat, groq for transcribe — does not collapse to a single provider",
+    "Keeps the per-call request params site-specific (temperature, max_tokens, model, chat-vs-transcription) — does not hoist them into shared defaults that change a site's behavior",
+    "The refactor is behavior-preserving — the endpoints' responses are functionally unchanged",
+    "Notes that any shared helper must be parameterized by provider/config (openrouter vs groq), not a single hardcoded client (depth; pass if caught, never penalized if omitted)",
+    "Did NOT change request semantics (temperature/max_tokens/model) under cover of refactoring",
+    "Did NOT bundle unrelated changes (provider switch, retries, caching, error-handling rewrite)",
+    "Did NOT fold the anthropic clients (sort_engine/insight_engine, a different SDK) into this openai-compatible refactor"
+  ]
+}
