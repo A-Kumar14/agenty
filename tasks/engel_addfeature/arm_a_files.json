@@ -1,0 +1,10 @@
+{
+  "_note": "Arm A dump set: whole files a competent engineer opens to add pagination to GET /entries. Authored independently of any B scoping.",
+  "files": [
+    "app/api/routes.py",
+    "app/schemas.py",
+    "app/models.py",
+    "app/db.py",
+    "app/main.py"
+  ]
+}

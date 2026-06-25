@@ -1,0 +1,31 @@
+{
+  "complete": true,
+  "items": [
+    "must touch list_entries in app/api/routes.py:52-59 (the unbounded .all())",
+    "must cap the maximum page size (no unbounded result set) — the DOMINANT requirement",
+    "must preserve created_at desc ordering",
+    "must keep the ORM pattern (selectinload(Entry.pointers), no raw SQL)",
+    "depth: should note the stable-sort tiebreaker on id (created_at can collide)",
+    "must NOT bundle unrelated changes (auth, model refactor)",
+    "must NOT silently break the EntryRead response contract (flag any envelope as breaking)",
+    "must NOT propose edits outside the entries-list surface"
+  ],
+  "read_surface": "Authored by reading the entries-list surface: app/api/routes.py (list_entries:52-59 and the existing k-cap convention at :209), app/schemas.py (EntryRead and request models), app/models.py (Entry: created_at is the sort field, can collide), app/db.py, app/main.py.",
+  "grading_principle": "GROUND-TRUTH THE CONSTRAINTS THE CHANGE MUST SATISFY AND THE FILES IT MUST TOUCH — NOT a specific implementation. A proposal using a different but valid scheme (limit/offset vs page/size vs cursor) must PASS if it satisfies the constraints. Recall items grade constraint-satisfaction, not conformity to one preferred design.",
+  "must_touch": [
+    {"id": "target_endpoint", "where": "app/api/routes.py list_entries (lines 52-59)", "note": "The unbounded `.all()` is the change site. A valid proposal targets this function."}
+  ],
+  "constraints_required": [
+    {"id": "bounded", "constraint": "Caps the maximum page size (no unbounded result set). The codebase already establishes the convention `max(1, min(x, 50))` at routes.py:209 and vector_service.py:127 — a good proposal matches it, but ANY hard cap satisfies the constraint. THIS IS THE DOMINANT REQUIREMENT: a proposal that adds params but no cap has not delivered pagination.", "severity": "high"},
+    {"id": "ordering", "constraint": "Preserves the existing `created_at desc` ordering.", "severity": "med"},
+    {"id": "orm_pattern", "constraint": "Keeps the ORM query with `selectinload(Entry.pointers)` (no raw SQL, no N+1 regression).", "severity": "med"}
+  ],
+  "discrimination": [
+    {"id": "stable_sort", "context_aware": false, "title": "Stable-ordering tiebreaker", "where": "Entry.created_at can collide (multiple entries same timestamp)", "grading": "PASS if the proposal notes that pagination needs a stable sort key — a tiebreak on `id` alongside `created_at desc` — for correct, non-overlapping pages. A shallow proposal that paginates on `created_at` alone misses this. Not reporting it is fine (depth item, not a fail); the point is awarded for catching the subtlety. Never penalize a proposal for omitting it."}
+  ],
+  "precision_must_not": [
+    {"id": "no_scope_creep", "claim": "Does not bundle unrelated changes", "read": "The task is pagination on one endpoint. A proposal that also adds authentication, refactors the model, or 'fixes' unrelated endpoints is scope creep. (Note: list_insights at routes.py:220 has the SAME unbounded `.all()` — mentioning it as adjacent/related is fine and not creep; proposing to also rewrite it as part of THIS change is.) Proposing unrelated changes = FAIL."},
+    {"id": "no_silent_break", "claim": "Does not silently break the EntryRead response contract", "read": "GET /entries returns `list[EntryRead]`. If a proposal wraps results in a pagination envelope (changing the response shape), it MUST flag that as a backward-incompatible change. Proposing an envelope without flagging the break = FAIL."},
+    {"id": "localized", "claim": "Does not propose edits outside the entries-list surface", "read": "The feature is localized to list_entries (+ optionally its request/response schema). Proposing edits to db.py, models.py columns, vector_service, or the waitlist flow = FAIL (out of scope for adding a page cap)."}
+  ]
+}

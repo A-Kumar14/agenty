@@ -1,0 +1,22 @@
+{
+  "_note": "Arm C = unconstrained ideal per-node context. recon/design/impact all get routes.py (the change site + the existing k-cap convention to match) and schemas.py; impact also gets models.py (Entry.created_at collision -> stable-sort).",
+  "recon": {
+    "files": ["app/api/routes.py", "app/schemas.py", "app/models.py"],
+    "upstream": []
+  },
+  "design": {
+    "files": ["app/api/routes.py", "app/schemas.py"],
+    "upstream": [{"from_id": "recon", "fields": ["summary"]}]
+  },
+  "impact": {
+    "files": ["app/api/routes.py", "app/schemas.py", "app/models.py"],
+    "upstream": [{"from_id": "recon", "fields": ["summary"]}]
+  },
+  "synthesize": {
+    "files": [],
+    "upstream": [
+      {"from_id": "design", "fields": ["proposals"]},
+      {"from_id": "impact", "fields": ["proposals"]}
+    ]
+  }
+}
