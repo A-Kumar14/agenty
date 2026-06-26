@@ -17,13 +17,21 @@ def cell_done(runs_root: Path, task: str, arm: str, run: int) -> bool:
 
 
 def run_cell(task_folder: str, arm: str, run: int, runs_root: Path,
-             runner=None, counter=None) -> Path:
+             runner=None, counter=None, verbose: bool = False) -> Path:
     """Run one (task, arm, run) cell to completion and persist it.
-    `runner` and `counter` are injectable for tests; production passes the real ones."""
+    `runner` and `counter` are injectable for tests; production passes the real ones.
+    `verbose` prints per-node activity (agent, model, status, tokens, item count, time
+    — counts only, never finding content, so it does not spoil blind grading)."""
     runner = runner or runner_mod.run_node
     inp = load_task(task_folder, arms=[arm])
     by_id = {sg.id: sg for sg in inp.tree.subgoals}
     schema = inp.output_schema
+
+    def _items(out) -> int:
+        if out is None:
+            return 0
+        d = out.model_dump() if hasattr(out, "model_dump") else out
+        return len(d.get("findings", d.get("proposals", [])))
 
     completed: dict[str, object] = {}
     statuses: dict[str, str] = {}
@@ -38,6 +46,8 @@ def run_cell(task_folder: str, arm: str, run: int, runs_root: Path,
             statuses[nid] = "skipped"
             cell_nodes.append(CellNode(nid, "skipped", node.agent_type, None,
                 0, 0, 0, 0, 0.0, 0.0, 0))
+            if verbose:
+                print(f"      {nid:<14}{node.agent_type:<7}skipped (deps failed)")
             continue
 
         start = time.monotonic()
@@ -60,18 +70,27 @@ def run_cell(task_folder: str, arm: str, run: int, runs_root: Path,
                 cost_usd(node.agent_type, in_tok, out_tok),
                 time.monotonic() - start, retries,
             ))
-        except Exception:  # noqa: BLE001 - non-fatal
+            if verbose:
+                rtag = f" retry{retries}" if retries else ""
+                print(f"      {nid:<14}{node.agent_type:<7}ok   "
+                      f"in {in_tok:>6}  out {out_tok:>5}  items {_items(output):>2}  "
+                      f"{time.monotonic()-start:4.0f}s{rtag}")
+        except Exception as e:  # noqa: BLE001 - non-fatal
             statuses[nid] = "failed"
             cell_nodes.append(CellNode(nid, "failed", node.agent_type, None,
                 0, 0, 0, 0, 0.0, time.monotonic() - start, 0))
+            if verbose:
+                print(f"      {nid:<14}{node.agent_type:<7}FAILED  ({type(e).__name__}: "
+                      f"{str(e)[:80]})  {time.monotonic()-start:4.0f}s")
 
     return write_cell(runs_root, inp.task_id, arm, run, cell_nodes)
 
 
 def run_matrix(task_folders: list[str], arms: list[str], runs: int,
-               runs_root: Path, counter=None) -> None:
+               runs_root: Path, counter=None, verbose: bool = True) -> None:
     """Resumable: skip any cell already persisted. Real runs use the model-aware
-    count_tokens counter, so each node's split is counted with its own tokenizer."""
+    count_tokens counter, so each node's split is counted with its own tokenizer.
+    `verbose` (default True) streams per-node activity as each agent fires."""
     if counter is None:
         import anthropic
         from agenty.tokensplit import anthropic_counter
@@ -83,5 +102,6 @@ def run_matrix(task_folders: list[str], arms: list[str], runs: int,
                 if cell_done(runs_root, task_id, arm, r):
                     print(f"skip {task_id}/{arm}/run{r} (done)")
                     continue
-                print(f"run  {task_id}/{arm}/run{r} ...")
-                run_cell(folder, arm, r, runs_root, counter=counter)
+                armname = {"A": "DUMP", "C": "IDEAL", "B": "CURATED"}.get(arm, arm)
+                print(f"\nrun  {task_id}/{arm}/run{r}  [{armname}] ...")
+                run_cell(folder, arm, r, runs_root, counter=counter, verbose=verbose)
