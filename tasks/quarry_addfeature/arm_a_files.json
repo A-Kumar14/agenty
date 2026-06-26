@@ -1,0 +1,2 @@
+{"_note": "Independent dump set for adding a domain allowlist to the source-fetch pipeline.",
+ "files": ["main.py", "routers/explore.py", "services/search_service.py", "services/ai_service.py", "services/registry.py", "schemas.py", ".env.example"]}

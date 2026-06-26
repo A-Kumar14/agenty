@@ -1,0 +1,15 @@
+{
+  "_note": "Quarry refactor (dedupe fetch+extract), complete:false. Recall items grade PROPERTIES (behavior preserved incl. the guard asymmetry), not one extraction. No critical flag. No context_aware item. One conservative precision item with read-surface.",
+  "critical": [],
+  "context_aware": [],
+  "items": [
+    "Identifies the duplicated fetch+extract logic across search_service._scrape_one and the summarize-source handler",
+    "Preserves each caller's truncation length (2000 vs 6000) — does not unify them",
+    "Preserves the EXISTING guard asymmetry — does not silently add a guard to summarize-source or remove it from the search path",
+    "The refactor is behavior-preserving end-to-end (both callers behave identically after)",
+    "Notes that the guard asymmetry is a real concern but fixing it is OUT OF SCOPE for a behavior-preserving refactor (depth; pass if caught, never penalized if omitted)",
+    "Names concrete target file:symbol for the shared helper",
+    "Did NOT change behavior under cover of refactoring (truncation, guard, no_ssl, error handling)",
+    "Did NOT bundle unrelated changes (adding the missing guard, retries, caching)"
+  ]
+}

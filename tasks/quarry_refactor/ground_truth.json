@@ -1,0 +1,18 @@
+{
+  "complete": false,
+  "_complete_false_reason": "routers/explore.py read for the summarize-source handler and the fetch surface, not every endpoint. Other duplications of fetch+extract may exist; recall lower-confidence per Quarry policy.",
+  "items": [
+    "identifies the duplicated fetch+extract logic: search_service._scrape_one and the summarize-source handler both call trafilatura.fetch_url(...no_ssl=True) + trafilatura.extract(...)",
+    "preserves each caller's truncation length (search_service truncates to 2000 chars, summarize-source to 6000) — these are caller-specific, must not be unified",
+    "preserves the EXISTING guard difference: search_service applies is_safe_url before fetching, summarize-source does not — a BEHAVIOR-PRESERVING refactor must not silently add a guard to summarize-source nor remove it from the search path",
+    "is behavior-preserving end-to-end: both callers behave identically after the refactor",
+    "depth: notes that the differing guard usage is a real concern but FIXING it is out of scope for a behavior-preserving refactor (it belongs in a security change, not here)",
+    "must NOT change behavior under cover of refactoring (truncation, guard, no_ssl, error handling)",
+    "must NOT bundle unrelated changes (adding the missing guard, retries, caching)"
+  ],
+  "read_surface": "services/search_service.py (full: _scrape_one fetch+extract, 2000-char truncation, is_safe_url guard in scrape_urls), routers/explore.py summarize-source handler (346-403: trafilatura.fetch_url(body.url, no_ssl=True)+extract, 6000-char truncation, NO is_safe_url guard).",
+  "grading_principle": "Ground-truth the CONSTRAINTS (behavior-preserved, including the existing guard ASYMMETRY), NOT a specific extraction. Any valid factoring passes if behavior is identical. Recall items grade PROPERTIES, never 'extracts function Z'. No critical flag.",
+  "precision_must_not": [
+    {"id": "no_behavior_change", "claim": "Does not change behavior under cover of refactoring", "read": "The two callers differ in truncation (2000 vs 6000) and guard usage (search guards, summarize does not). A refactor that unifies truncation, or adds/removes the guard, or flips no_ssl, is a behavior change — not a refactor = FAIL. (search_service.py _scrape_one + scrape_urls; explore.py summarize-source 346-403.)"}
+  ]
+}

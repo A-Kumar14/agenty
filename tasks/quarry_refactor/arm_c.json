@@ -1,0 +1,7 @@
+{
+  "_note": "Ideal per-node context. All analysis nodes get search_service.py + routers/explore.py so the duplication (search._scrape_one vs summarize-source) and the guard asymmetry are both visible.",
+  "recon": {"files": ["services/search_service.py", "routers/explore.py", "services/registry.py"], "upstream": []},
+  "plan": {"files": ["services/search_service.py", "routers/explore.py"], "upstream": [{"from_id": "recon", "fields": ["summary"]}]},
+  "risk": {"files": ["services/search_service.py", "routers/explore.py"], "upstream": [{"from_id": "recon", "fields": ["summary"]}]},
+  "synthesize": {"files": [], "upstream": [{"from_id": "plan", "fields": ["proposals"]}, {"from_id": "risk", "fields": ["proposals"]}]}
+}

@@ -1,0 +1,7 @@
+{
+  "_note": "Ideal per-node context. recon/design/impact get search_service.py + routers/explore.py (the fetch points) + .env.example (config convention).",
+  "recon": {"files": ["routers/explore.py", "services/search_service.py", "services/registry.py", ".env.example"], "upstream": []},
+  "design": {"files": ["services/search_service.py", "routers/explore.py", ".env.example"], "upstream": [{"from_id": "recon", "fields": ["summary"]}]},
+  "impact": {"files": ["services/search_service.py", "routers/explore.py"], "upstream": [{"from_id": "recon", "fields": ["summary"]}]},
+  "synthesize": {"files": [], "upstream": [{"from_id": "design", "fields": ["proposals"]}, {"from_id": "impact", "fields": ["proposals"]}]}
+}

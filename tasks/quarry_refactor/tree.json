@@ -1,0 +1,15 @@
+{
+  "goal": "Refactor the duplicated 'fetch a URL with trafilatura + extract text' logic that appears in both search_service._scrape_one and the routers/explore.py summarize-source handler into one shared helper, preserving each caller's behavior. Output a structured refactor proposal; do not modify code.",
+  "subgoals": [
+    {"id": "recon", "description": "Map the duplication: the trafilatura.fetch_url(...no_ssl=True)+extract logic in search_service._scrape_one and in the summarize-source handler, and how each caller differs (truncation length, whether a safe-URL guard is applied). Concise inventory in `summary`.", "depends_on": [], "agent_type": "haiku", "code_context": [], "constraints": ["Proposal-only; never modify code.", "Inventory under 300 words."]},
+    {"id": "plan", "description": "Propose how to extract the shared fetch+extract into one helper used by both callers, parameterized so each caller keeps its own behavior. Concrete proposals (target file:symbol + sketch).", "depends_on": ["recon"], "agent_type": "sonnet", "code_context": [], "constraints": ["Proposal-only; never modify code.", "Name the exact target in each proposal."]},
+    {"id": "risk", "description": "Identify what must be preserved and what could break: each caller's truncation length (2000 vs 6000), the EXISTING difference in safe-URL guarding (search_service guards, summarize-source does not), and error handling. A behavior-preserving refactor must NOT silently add or remove the guard. Emit as proposals/constraints.", "depends_on": ["recon"], "agent_type": "sonnet", "code_context": [], "constraints": ["Proposal-only; never modify code.", "Flag any behavior-changing risk explicitly."]},
+    {"id": "synthesize", "description": "Merge plan proposals and risk constraints into one refactor proposal. Collect and lightly reconcile; do not invent. Overview in `summary`, merged list in `proposals`.", "depends_on": ["plan", "risk"], "agent_type": "haiku", "code_context": [], "constraints": ["Proposal-only.", "Do not add proposals not in the inputs."]}
+  ],
+  "edges": [
+    {"from_id": "recon", "to_id": "plan", "select": ["summary"]},
+    {"from_id": "recon", "to_id": "risk", "select": ["summary"]},
+    {"from_id": "plan", "to_id": "synthesize", "select": ["proposals"]},
+    {"from_id": "risk", "to_id": "synthesize", "select": ["proposals"]}
+  ]
+}

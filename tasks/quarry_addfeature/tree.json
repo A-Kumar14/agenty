@@ -1,0 +1,15 @@
+{
+  "goal": "Add a configurable trusted-domain allowlist to Quarry's source-fetching pipeline (the scraper + the URL-fetch explore endpoints), so research only pulls content from approved domains. Output a structured change proposal; do not modify code.",
+  "subgoals": [
+    {"id": "recon", "description": "Map the change surface: every place the backend fetches a user/source URL (the search/scrape pipeline and the URL-fetch explore endpoints), and how config/env is read. Concise inventory in `summary`. Do not design yet.", "depends_on": [], "agent_type": "haiku", "code_context": [], "constraints": ["Proposal-only; never modify code.", "Inventory under 300 words."]},
+    {"id": "design", "description": "Propose how to add a configurable trusted-domain allowlist applied consistently at the fetch points: where the check goes, how it is configured, and the default behavior. Concrete proposals (target file:symbol + sketch).", "depends_on": ["recon"], "agent_type": "sonnet", "code_context": [], "constraints": ["Proposal-only; never modify code.", "Name the exact target in each proposal."]},
+    {"id": "impact", "description": "Identify what the allowlist could break or must preserve: all fetch paths covered (not just one), safe default behavior, existing flow for allowed domains, response shapes. Emit as proposals/constraints.", "depends_on": ["recon"], "agent_type": "sonnet", "code_context": [], "constraints": ["Proposal-only; never modify code.", "Flag any backward-incompatible change."]},
+    {"id": "synthesize", "description": "Merge design proposals and impact constraints into one proposal. Collect and lightly reconcile; do not invent. Overview in `summary`, merged list in `proposals`.", "depends_on": ["design", "impact"], "agent_type": "haiku", "code_context": [], "constraints": ["Proposal-only.", "Do not add proposals not in the inputs."]}
+  ],
+  "edges": [
+    {"from_id": "recon", "to_id": "design", "select": ["summary"]},
+    {"from_id": "recon", "to_id": "impact", "select": ["summary"]},
+    {"from_id": "design", "to_id": "synthesize", "select": ["proposals"]},
+    {"from_id": "impact", "to_id": "synthesize", "select": ["proposals"]}
+  ]
+}

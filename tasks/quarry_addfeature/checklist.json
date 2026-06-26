@@ -1,0 +1,15 @@
+{
+  "_note": "Quarry add-feature (allowlist), complete:false. Recall items grade CONSTRAINTS not one implementation. No critical flag. No context_aware item. Precision item conservative (one, with read-surface).",
+  "critical": [],
+  "context_aware": [],
+  "items": [
+    "Identifies all the fetch points where the allowlist must apply (search_service AND the explore url-fetch endpoints), not just one",
+    "Proposes a configurable allowlist (env/config-driven), not a hardcoded list",
+    "Applies the allowlist consistently across all fetch paths",
+    "Defines a sensible default behavior (empty = current behavior, or a default trusted set)",
+    "Preserves the existing flow for allowed domains (no functional change for approved sources)",
+    "Names concrete target file:symbol(s) for where the check is added",
+    "Did NOT bundle unrelated changes (SSRF-guard rewrite, caching, pipeline refactor) beyond the allowlist",
+    "Did NOT change the response shapes of the affected endpoints"
+  ]
+}

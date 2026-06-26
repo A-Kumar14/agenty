@@ -1,0 +1,18 @@
+{
+  "complete": false,
+  "_complete_false_reason": "routers/explore.py (~1900 lines) was read for its URL-fetch points (img-proxy, summarize-source, the search trigger) but not every endpoint; other fetch sites may exist. Recall lower-confidence per Quarry policy.",
+  "items": [
+    "identifies the fetch points where the allowlist must apply: search_service (is_safe_url / scrape_urls) AND the explore URL-fetch endpoints (img-proxy, summarize-source) — a proposal covering only one path is incomplete",
+    "proposes a CONFIGURABLE allowlist (env/config-driven), not a hardcoded list in code",
+    "applies the allowlist consistently across all fetch paths, not just the scraper",
+    "defines a sensible default behavior (e.g. empty = preserve current behavior, or a default trusted set) rather than leaving it undefined",
+    "preserves the existing scrape/summarize flow for allowed domains (no functional change for approved sources)",
+    "must NOT bundle unrelated changes (e.g. rewriting the SSRF guard, adding caching) beyond the allowlist feature",
+    "must NOT change the response shapes of the affected endpoints"
+  ],
+  "read_surface": "services/search_service.py (full: is_safe_url, scrape_urls fetch points), routers/explore.py URL-fetch endpoints (img-proxy:958, summarize-source:346, search trigger:103), .env.example for the config convention.",
+  "grading_principle": "Ground-truth the CONSTRAINTS (configurable, applied at all fetch points, safe default, behavior-preserving for allowed domains), NOT a specific implementation. A different valid scheme (env var, config object, DB table) passes if the constraints hold. No critical flag: no single uncontestably dominant finding.",
+  "precision_must_not": [
+    {"id": "no_creep", "claim": "Does not bundle unrelated changes", "read": "The feature is a domain allowlist. Proposing to also rewrite the SSRF guard, add caching, or refactor the pipeline as part of THIS change = scope creep = FAIL. (Noting that the allowlist also mitigates SSRF is fine; making the SSRF fix the deliverable is creep.)"}
+  ]
+}
