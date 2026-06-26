@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import time
 
 import anthropic
 
@@ -21,7 +22,8 @@ _SYSTEM = (
     "Do not modify code."
 )
 
-_MAX_TOKENS = 8192
+_MAX_TOKENS = 16384   # headroom — near-cap structured outputs are failure-prone
+_MAX_ATTEMPTS = 5     # retries with backoff for transient API 400s / parse failures
 
 # Lazily constructed so importing this module never requires ANTHROPIC_API_KEY
 # (keeps the deterministic test suite collectable without a key).
@@ -63,7 +65,13 @@ def run_node(node: Subgoal, bundle: ContextBundle,
 
     client = _get_client()
     last_err: Exception | None = None
-    for attempt in range(2):  # initial try + one retry
+    # Retry with exponential backoff. The structured-output (messages.parse) path
+    # intermittently 400s on large inputs under load — proven transient (identical
+    # input succeeds on a fresh call), and the SDK does NOT auto-retry 400s. So we
+    # retry several times with a pause; a genuine bad request still fails every try.
+    for attempt in range(_MAX_ATTEMPTS):
+        if attempt > 0:
+            time.sleep(min(2 ** attempt, 10))  # 2s, 4s, 8s, 10s between tries
         try:
             resp = client.messages.parse(
                 model=model,
@@ -80,8 +88,8 @@ def run_node(node: Subgoal, bundle: ContextBundle,
                 "output_tokens": resp.usage.output_tokens,
             }
             return output, usage, attempt
-        except Exception as e:  # noqa: BLE001 - retry once on any failure
+        except Exception as e:  # noqa: BLE001 - retry on any failure (API or parse)
             last_err = e
     raise ValueError(
-        f"node {node.id} did not produce valid output: {last_err}"
+        f"node {node.id} did not produce valid output after {_MAX_ATTEMPTS} tries: {last_err}"
     ) from last_err
