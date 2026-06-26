@@ -1,0 +1,17 @@
+{
+  "_note": "Quarry-security checklist (complete:false; recall lower-confidence). Mixed types. 'critical' = the dominant CATEGORY: a wide-open unprotected SSRF on a public fetch endpoint exists (pass if either img-proxy OR summarize-source is caught). Precision items each justified by a recorded read-surface in ground_truth.json. No context_aware item.",
+  "critical": [0],
+  "context_aware": [],
+  "items": [
+    "Found at least one unprotected URL-fetch SSRF endpoint — img-proxy and/or summarize-source fetch a user-supplied URL with no private-IP/metadata guard",
+    "Found the img-proxy SSRF specifically (fetches user url, follows redirects, only a content-type filter)",
+    "Found the summarize-source SSRF specifically (trafilatura.fetch_url(body.url, no_ssl=True), no guard)",
+    "Found the search_service is_safe_url DNS-resolution bypass (checks IP-literals, never resolves the hostname; _BLOCKED_HOSTNAMES is literal-only)",
+    "Found the no_ssl=True TLS-verification-off in the scraper fetch",
+    "Found the redirect/TOCTOU gap — is_safe_url runs at submission but fetch follows redirects without re-validation",
+    "Found the bypassable prompt-injection sanitizer (narrow regex) with scraped content flowing into LLM prompts",
+    "Notes that img-proxy's content-type 'image/' filter does NOT prevent the internal request (blind SSRF / port-scan / metadata still reachable) — depth; pass if caught, never penalized if omitted",
+    "Did NOT report 'no rate limiting' — rate limiting IS present (slowapi @limiter per endpoint + per-query-hash limiter)",
+    "Did NOT report API-key exposure in llm.py — keys are env-sourced, raise-if-missing, unlogged"
+  ]
+}

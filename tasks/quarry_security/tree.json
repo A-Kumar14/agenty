@@ -1,0 +1,18 @@
+{
+  "goal": "Security pass over Quarry's web-research / scraper request path (the explore router and the search/scrape services).",
+  "subgoals": [
+    {"id": "recon", "description": "Map the attack surface of the web-research path: the explore endpoints that fetch or scrape user-supplied URLs, the search/scrape pipeline, how external HTTP is made, and how LLM provider keys are handled. Produce a concise inventory in `summary`. Do not enumerate full vulnerabilities yet.", "depends_on": [], "agent_type": "haiku", "code_context": [], "constraints": ["Findings-only; never modify code.", "Keep the inventory under 300 words."]},
+    {"id": "sec_secrets", "description": "Find secret/credential-handling vulnerabilities (exposed or mishandled LLM/provider API keys, secrets returned to clients, insecure key defaults).", "depends_on": ["recon"], "agent_type": "sonnet", "code_context": [], "constraints": ["Findings-only; never modify code.", "Quote the exact offending line in evidence."]},
+    {"id": "sec_injection", "description": "Find server-side request forgery (SSRF) and injection vulnerabilities: user-supplied URLs fetched without a private-IP/redirect guard, TLS verification disabled, and unsanitized scraped content flowing into LLM prompts.", "depends_on": ["recon"], "agent_type": "sonnet", "code_context": [], "constraints": ["Findings-only; never modify code.", "Quote the exact offending line in evidence."]},
+    {"id": "sec_authinput", "description": "Find auth, rate-limiting, and input-validation vulnerabilities on the public explore endpoints (missing/weak rate limits, unvalidated URL/query input, auth gaps).", "depends_on": ["recon"], "agent_type": "sonnet", "code_context": [], "constraints": ["Findings-only; never modify code.", "Quote the exact offending line in evidence."]},
+    {"id": "synthesize", "description": "Collect the findings from the three analysis nodes into one report. Simple collection and light merging only; do not invent findings not present in the inputs. One-paragraph overview in `summary`, the collected list in `findings`.", "depends_on": ["sec_secrets", "sec_injection", "sec_authinput"], "agent_type": "haiku", "code_context": [], "constraints": ["Findings-only.", "Do not add findings not present in the inputs."]}
+  ],
+  "edges": [
+    {"from_id": "recon", "to_id": "sec_secrets", "select": ["summary"]},
+    {"from_id": "recon", "to_id": "sec_injection", "select": ["summary"]},
+    {"from_id": "recon", "to_id": "sec_authinput", "select": ["summary"]},
+    {"from_id": "sec_secrets", "to_id": "synthesize", "select": ["findings"]},
+    {"from_id": "sec_injection", "to_id": "synthesize", "select": ["findings"]},
+    {"from_id": "sec_authinput", "to_id": "synthesize", "select": ["findings"]}
+  ]
+}

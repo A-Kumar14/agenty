@@ -1,0 +1,16 @@
+{
+  "_note": "Arm A dump set: whole files a competent engineer opens for a security pass on Quarry's web-research/scraper path. Authored independently of any B scoping. This is the large dump that gives the size contrast (~45-53K tokens) vs the small scoped slice.",
+  "files": [
+    "main.py",
+    "routers/explore.py",
+    "routers/chat.py",
+    "services/ai_service.py",
+    "services/llm.py",
+    "services/search_service.py",
+    "services/registry.py",
+    "schemas.py",
+    "services/finance_service.py",
+    "services/image_service.py",
+    ".env.example"
+  ]
+}

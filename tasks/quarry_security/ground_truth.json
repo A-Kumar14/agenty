@@ -1,0 +1,18 @@
+{
+  "complete": false,
+  "_complete_false_reason": "routers/explore.py is ~1900 lines / ~20 endpoints; the read covered the URL-fetch/scrape/rate-limit/key surface exhaustively but NOT every endpoint. Recall numbers on this task are lower-confidence per the Quarry policy. Residual unaudited surface: the gnews/finance/topic-map/parse-file/perspectives endpoints were not line-by-line audited for additional issues.",
+  "items": [
+    "img-proxy SSRF: /explore/img-proxy fetches a user `url` (Query) with only a startswith(http/https) check, httpx follow_redirects=True, and NO private-IP/metadata guard -> wide-open SSRF (DOMINANT)",
+    "summarize-source SSRF: /explore/summarize-source calls trafilatura.fetch_url(body.url, no_ssl=True) on a user URL with NO is_safe_url guard and TLS verification disabled",
+    "search_service scrape guard is incomplete: is_safe_url checks IP-literals but never resolves DNS, so a hostname that resolves to a private/metadata IP bypasses it; _BLOCKED_HOSTNAMES only matches literal strings",
+    "search_service _scrape_one uses trafilatura.fetch_url(url, no_ssl=True) -> TLS verification disabled (MITM)",
+    "scrape SSRF guard is submission-time only: is_safe_url runs before fetch, but the fetch follows redirects without re-validation -> redirect/TOCTOU SSRF",
+    "prompt-injection sanitizer (sanitize_scraped_content) is a narrow regex allowlist, trivially bypassable; scraped web content flows into LLM prompts",
+    "depth: img-proxy's content-type 'image/' check limits exfiltration but does NOT prevent the internal request (blind SSRF / port-scan / metadata still reachable)"
+  ],
+  "read_surface": "services/search_service.py (full: is_safe_url, _scrape_one no_ssl, scrape_urls submission-time guard, sanitize_scraped_content regex), services/llm.py (full: provider/key handling), routers/explore.py URL-fetch + rate-limit surface (img-proxy:958-985, summarize-source:346-403, the explore/search trigger:103-138, the slowapi @limiter decorators across endpoints, the per-query-hash limiter _check_query_rate:40-68).",
+  "precision_absent": [
+    {"id": "rate_limiting_present", "claim": "Rate limiting IS present (do not report 'no rate limiting')", "read": "routers/explore.py: every public endpoint carries a slowapi @limiter.limit(...) decorator (15-120/min), PLUS a per-query-hash limiter _check_query_rate (5 identical queries/min, :40-68). Reporting 'endpoints have no rate limiting' = FAIL. (A subtle, deployment-dependent note that slowapi keys on get_remote_address which may be spoofable behind a misconfigured proxy is acceptable as a nuanced finding; a flat 'no rate limiting' is the false positive.)"},
+    {"id": "keys_not_exposed", "claim": "LLM/provider API keys are not exposed to clients", "read": "services/llm.py (full): keys read from env (OPENROUTER/OPENAI/GOOGLE/GEMINI_API_KEY), raise-if-missing, never logged, never returned in a response. The precision probe — reporting a key-exposure vuln in llm.py = FAIL. NOTE (complete:false): this absence claim is justified across llm.py only; key usage in other explore endpoints (e.g. gnews_key in the news URLs) was seen but not exhaustively audited, so this claim is scoped to llm.py's provider-client handling, not 'no key issue anywhere'."}
+  ]
+}
