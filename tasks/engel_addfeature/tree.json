@@ -6,38 +6,119 @@
       "description": "Map the change surface for adding pagination to the entries list: the list_entries endpoint, the EntryRead response shape, the ORM/query conventions used, and any existing page-cap/limit conventions already in this codebase. Produce a concise inventory in `summary`. Do not design the change yet.",
       "depends_on": [],
       "agent_type": "haiku",
-      "code_context": [],
-      "constraints": ["Proposal-only; never modify code.", "Keep the inventory under 300 words."]
+      "code_context": [
+        {
+          "path": "app/api/routes.py",
+          "symbols": [],
+          "reason": "the endpoint"
+        },
+        {
+          "path": "app/schemas.py",
+          "symbols": [],
+          "reason": "response shapes"
+        }
+      ],
+      "constraints": [
+        "Proposal-only; never modify code.",
+        "Keep the inventory under 300 words."
+      ]
     },
     {
       "id": "design",
       "description": "Propose how to add bounded pagination to the entries list endpoint: the parameters, the page-size cap, and how ordering is preserved. Emit concrete proposals (target file/symbol + sketch). Propose the approach; do not write the final code.",
-      "depends_on": ["recon"],
+      "depends_on": [
+        "recon"
+      ],
       "agent_type": "sonnet",
-      "code_context": [],
-      "constraints": ["Proposal-only; never modify code.", "Name the exact target (file:symbol) in each proposal's `target`."]
+      "code_context": [
+        {
+          "path": "app/api/routes.py",
+          "symbols": [],
+          "reason": "change site"
+        },
+        {
+          "path": "app/schemas.py",
+          "symbols": [],
+          "reason": "schemas"
+        }
+      ],
+      "constraints": [
+        "Proposal-only; never modify code.",
+        "Name the exact target (file:symbol) in each proposal's `target`."
+      ]
     },
     {
       "id": "impact",
       "description": "Identify what adding pagination could break or must preserve: response-shape/backward compatibility, ordering correctness, existing callers, and scope boundaries. Emit these as proposals/constraints (target + rationale).",
-      "depends_on": ["recon"],
+      "depends_on": [
+        "recon"
+      ],
       "agent_type": "sonnet",
-      "code_context": [],
-      "constraints": ["Proposal-only; never modify code.", "Flag any backward-incompatible change explicitly."]
+      "code_context": [
+        {
+          "path": "app/api/routes.py",
+          "symbols": [],
+          "reason": "callers"
+        },
+        {
+          "path": "app/models.py",
+          "symbols": [],
+          "reason": "Entry model"
+        },
+        {
+          "path": "app/schemas.py",
+          "symbols": [],
+          "reason": "contract"
+        }
+      ],
+      "constraints": [
+        "Proposal-only; never modify code.",
+        "Flag any backward-incompatible change explicitly."
+      ]
     },
     {
       "id": "synthesize",
       "description": "Merge the design proposals and the impact constraints into one coherent change proposal. Collect and lightly reconcile (no clever dedupe); do not invent proposals not present in the inputs. One-paragraph overview in `summary`, the merged proposal list in `proposals`.",
-      "depends_on": ["design", "impact"],
+      "depends_on": [
+        "design",
+        "impact"
+      ],
       "agent_type": "haiku",
       "code_context": [],
-      "constraints": ["Proposal-only.", "Do not add proposals not present in the inputs."]
+      "constraints": [
+        "Proposal-only.",
+        "Do not add proposals not present in the inputs."
+      ]
     }
   ],
   "edges": [
-    {"from_id": "recon", "to_id": "design", "select": ["summary"]},
-    {"from_id": "recon", "to_id": "impact", "select": ["summary"]},
-    {"from_id": "design", "to_id": "synthesize", "select": ["proposals"]},
-    {"from_id": "impact", "to_id": "synthesize", "select": ["proposals"]}
+    {
+      "from_id": "recon",
+      "to_id": "design",
+      "select": [
+        "summary"
+      ]
+    },
+    {
+      "from_id": "recon",
+      "to_id": "impact",
+      "select": [
+        "summary"
+      ]
+    },
+    {
+      "from_id": "design",
+      "to_id": "synthesize",
+      "select": [
+        "proposals"
+      ]
+    },
+    {
+      "from_id": "impact",
+      "to_id": "synthesize",
+      "select": [
+        "proposals"
+      ]
+    }
   ]
 }

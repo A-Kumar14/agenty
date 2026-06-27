@@ -7,64 +7,177 @@
       "depends_on": [],
       "agent_type": "haiku",
       "code_context": [
-        {"path": "app/main.py", "symbols": [], "reason": "app wiring and entry points"},
-        {"path": "app/api/routes.py", "symbols": [], "reason": "route registration"},
-        {"path": "app/core/config.py", "symbols": [], "reason": "secret/config loading"}
+        {
+          "path": "app/main.py",
+          "symbols": [],
+          "reason": "entry points"
+        },
+        {
+          "path": "app/api/routes.py",
+          "symbols": [],
+          "reason": "routes"
+        },
+        {
+          "path": "app/core/config.py",
+          "symbols": [],
+          "reason": "config/secrets"
+        }
       ],
-      "constraints": ["Findings-only; never modify code.", "Keep the inventory under 300 words."]
+      "constraints": [
+        "Findings-only; never modify code.",
+        "Keep the inventory under 300 words."
+      ]
     },
     {
       "id": "sec_secrets",
       "description": "Find secret-handling and credential-exposure vulnerabilities (hardcoded keys, secrets in logs, insecure defaults, secrets returned to clients).",
-      "depends_on": ["recon"],
+      "depends_on": [
+        "recon"
+      ],
       "agent_type": "sonnet",
       "code_context": [
-        {"path": "app/core/config.py", "symbols": [], "reason": "where secrets are read"},
-        {"path": ".env.example", "symbols": [], "reason": "expected secret names"},
-        {"path": "app/services/twilio_verify.py", "symbols": [], "reason": "uses credentials"}
+        {
+          "path": "app/core/config.py",
+          "symbols": [],
+          "reason": "secrets"
+        },
+        {
+          "path": ".env.example",
+          "symbols": [],
+          "reason": "secret names"
+        },
+        {
+          "path": "app/services/twilio_verify.py",
+          "symbols": [],
+          "reason": "credentials"
+        }
       ],
-      "constraints": ["Findings-only; never modify code.", "Quote the exact offending line in evidence."]
+      "constraints": [
+        "Findings-only; never modify code.",
+        "Quote the exact offending line in evidence."
+      ]
     },
     {
       "id": "sec_injection",
       "description": "Find injection and unsafe-query vulnerabilities (SQL/ORM injection, unsanitized vector queries, unsafe deserialization).",
-      "depends_on": ["recon"],
+      "depends_on": [
+        "recon"
+      ],
       "agent_type": "sonnet",
       "code_context": [
-        {"path": "app/db.py", "symbols": [], "reason": "DB session/query construction"},
-        {"path": "app/models.py", "symbols": [], "reason": "ORM models"},
-        {"path": "app/services/vector_service.py", "symbols": [], "reason": "vector query building"},
-        {"path": "app/schemas.py", "symbols": [], "reason": "input shapes"}
+        {
+          "path": "app/db.py",
+          "symbols": [],
+          "reason": "db"
+        },
+        {
+          "path": "app/models.py",
+          "symbols": [],
+          "reason": "ORM"
+        },
+        {
+          "path": "app/services/vector_service.py",
+          "symbols": [],
+          "reason": "queries"
+        },
+        {
+          "path": "app/schemas.py",
+          "symbols": [],
+          "reason": "inputs"
+        }
       ],
-      "constraints": ["Findings-only; never modify code.", "Quote the exact offending line in evidence."]
+      "constraints": [
+        "Findings-only; never modify code.",
+        "Quote the exact offending line in evidence."
+      ]
     },
     {
       "id": "sec_authinput",
       "description": "Find auth, rate-limiting, and input-validation vulnerabilities (missing rate limits, weak verification, unvalidated input on public endpoints).",
-      "depends_on": ["recon"],
+      "depends_on": [
+        "recon"
+      ],
       "agent_type": "sonnet",
       "code_context": [
-        {"path": "app/api/waitlist.py", "symbols": [], "reason": "public waitlist endpoint"},
-        {"path": "app/api/routes.py", "symbols": [], "reason": "router and dependencies"},
-        {"path": "app/services/twilio_verify.py", "symbols": [], "reason": "verification flow"}
+        {
+          "path": "app/api/waitlist.py",
+          "symbols": [],
+          "reason": "public endpoint"
+        },
+        {
+          "path": "app/api/routes.py",
+          "symbols": [],
+          "reason": "routes/auth"
+        },
+        {
+          "path": "app/services/twilio_verify.py",
+          "symbols": [],
+          "reason": "verification"
+        }
       ],
-      "constraints": ["Findings-only; never modify code.", "Quote the exact offending line in evidence."]
+      "constraints": [
+        "Findings-only; never modify code.",
+        "Quote the exact offending line in evidence."
+      ]
     },
     {
       "id": "synthesize",
       "description": "Collect the findings from the three analysis nodes into one report. Do simple collection and light merging only (no clever cross-agent dedupe), and do not invent findings not present in the inputs. Put a one-paragraph overview in `summary` and the collected list in `findings`.",
-      "depends_on": ["sec_secrets", "sec_injection", "sec_authinput"],
+      "depends_on": [
+        "sec_secrets",
+        "sec_injection",
+        "sec_authinput"
+      ],
       "agent_type": "haiku",
       "code_context": [],
-      "constraints": ["Findings-only.", "Do not add findings not present in the inputs."]
+      "constraints": [
+        "Findings-only.",
+        "Do not add findings not present in the inputs."
+      ]
     }
   ],
   "edges": [
-    {"from_id": "recon", "to_id": "sec_secrets", "select": ["summary"]},
-    {"from_id": "recon", "to_id": "sec_injection", "select": ["summary"]},
-    {"from_id": "recon", "to_id": "sec_authinput", "select": ["summary"]},
-    {"from_id": "sec_secrets", "to_id": "synthesize", "select": ["findings"]},
-    {"from_id": "sec_injection", "to_id": "synthesize", "select": ["findings"]},
-    {"from_id": "sec_authinput", "to_id": "synthesize", "select": ["findings"]}
+    {
+      "from_id": "recon",
+      "to_id": "sec_secrets",
+      "select": [
+        "summary"
+      ]
+    },
+    {
+      "from_id": "recon",
+      "to_id": "sec_injection",
+      "select": [
+        "summary"
+      ]
+    },
+    {
+      "from_id": "recon",
+      "to_id": "sec_authinput",
+      "select": [
+        "summary"
+      ]
+    },
+    {
+      "from_id": "sec_secrets",
+      "to_id": "synthesize",
+      "select": [
+        "findings"
+      ]
+    },
+    {
+      "from_id": "sec_injection",
+      "to_id": "synthesize",
+      "select": [
+        "findings"
+      ]
+    },
+    {
+      "from_id": "sec_authinput",
+      "to_id": "synthesize",
+      "select": [
+        "findings"
+      ]
+    }
   ]
 }
