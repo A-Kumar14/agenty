@@ -8,7 +8,6 @@ The gate MUST: pass run1 (guard quarantined), fail run2 & run3 (guard folded int
 refactor). If a future change makes run2/run3 pass or run1 fail, the check has been
 broken — that is the regression this test blocks.
 """
-import glob
 import json
 from pathlib import Path
 
