@@ -120,3 +120,29 @@ def test_quarry_search_service_has_callers():
     assert node.caller_status is CallerStatus.HAS_CALLERS
     assert "routers/explore.py" in node.imported_by  # function-level import counts
     assert "routers/chat.py" in node.imported_by
+
+
+# --- file_skeleton (grounds the D2 role pass; bodies stripped, decorators verbatim) ---
+
+def test_skeleton_keeps_signatures_docstrings_drops_bodies():
+    from agenty.staticgraph import file_skeleton
+    src = FIXTURES / "minirepo" / "pkg" / "core.py"
+    sk = file_skeleton(src)
+    assert "def helper(x)" in sk
+    assert "Imported by api.py" in sk          # module docstring kept
+    assert "return x + 1" not in sk            # body stripped
+
+
+def test_skeleton_keeps_decorator_arguments_verbatim():
+    """@router.get("/thing") — the route path is the single most useful fact for
+    http_endpoints labeling; truncating at the decorator name would starve D2."""
+    from agenty.staticgraph import file_skeleton
+    sk = file_skeleton(FIXTURES / "minirepo" / "pkg" / "api.py")
+    assert "@router.get('/thing')" in sk or '@router.get("/thing")' in sk
+
+
+def test_skeleton_keeps_module_and_class_level_assignments():
+    # config-style fields (name: str = "") are the signal for config_secrets
+    from agenty.staticgraph import file_skeleton
+    sk = file_skeleton(FIXTURES / "minirepo" / "pkg" / "core.py")
+    assert "PLUGIN_MODULE" in sk

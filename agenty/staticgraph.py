@@ -108,6 +108,57 @@ def _decorator_marker(dec: ast.expr) -> str | None:
     return None
 
 
+def _sig(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
+    prefix = "async def" if isinstance(fn, ast.AsyncFunctionDef) else "def"
+    ret = f" -> {ast.unparse(fn.returns)}" if fn.returns else ""
+    return f"{prefix} {fn.name}({ast.unparse(fn.args)}){ret}:"
+
+
+def _skeleton_lines(body: list[ast.stmt], indent: str = "") -> list[str]:
+    lines: list[str] = []
+    for n in body:
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            # decorators VERBATIM including arguments — @router.get("/path") is the
+            # single most useful fact for http_endpoints/entry_wiring labeling
+            for dec in n.decorator_list:
+                lines.append(f"{indent}@{ast.unparse(dec)}")
+            lines.append(indent + _sig(n))
+            doc = ast.get_docstring(n)
+            if doc:
+                lines.append(f'{indent}    """{doc}"""')
+        elif isinstance(n, ast.ClassDef):
+            for dec in n.decorator_list:
+                lines.append(f"{indent}@{ast.unparse(dec)}")
+            bases = f"({', '.join(ast.unparse(b) for b in n.bases)})" if n.bases else ""
+            lines.append(f"{indent}class {n.name}{bases}:")
+            doc = ast.get_docstring(n)
+            if doc:
+                lines.append(f'{indent}    """{doc}"""')
+            lines.extend(_skeleton_lines(n.body, indent + "    "))
+        elif isinstance(n, (ast.Assign, ast.AnnAssign)):
+            # module/class-level fields: config-style `name: str = ""` is the
+            # config_secrets signal. Truncate long values.
+            text = ast.unparse(n)
+            lines.append(indent + (text[:100] + " ..." if len(text) > 100 else text))
+    return lines
+
+
+def file_skeleton(abspath: Path) -> str:
+    """Signatures, docstrings, decorator lines (verbatim, with args) and top-level /
+    class-level assignments — NO function bodies. Grounds the D2 role-assignment pass
+    at a fraction of full-file token cost."""
+    try:
+        tree = ast.parse(Path(abspath).read_text(errors="replace"))
+    except SyntaxError:
+        return ""
+    lines: list[str] = []
+    doc = ast.get_docstring(tree)
+    if doc:
+        lines.append(f'"""{doc}"""')
+    lines.extend(_skeleton_lines(tree.body))
+    return "\n".join(lines)
+
+
 def build_graph(repo_root: Path) -> dict[str, FileNode]:
     repo_root = Path(repo_root)
     files = _discover(repo_root)
