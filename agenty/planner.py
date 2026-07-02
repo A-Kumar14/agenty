@@ -92,6 +92,23 @@ def usage_context(rel: str, graph: dict[str, FileNode], repo_root: Path) -> list
     return out
 
 
+def _annotate_liveness(reason: str, rel: str, graph: dict[str, FileNode]) -> str:
+    """Append the static liveness fact to a non-live file's reason so the EXECUTING
+    agent sees it. Facts, hedged exactly as much as the graph supports."""
+    status = graph[rel].caller_status
+    lv = liveness_for(status)
+    if lv is Liveness.LIVE or "liveness:" in reason:
+        return reason
+    if lv is Liveness.UNKNOWN:
+        kinds = sorted({m.split(":", 1)[0] for m in graph[rel].dynamic_markers})
+        return (f"{reason} [liveness: no static callers found, but may be invoked "
+                f"dynamically ({', '.join(kinds)}); do not assert it is live or dead "
+                f"beyond what its usage shows]")
+    return (f"{reason} [liveness: zero static callers and zero references found in "
+            f"the repo; likely dormant or dead — do not report findings in it as "
+            f"live vulnerabilities without wiring evidence]")
+
+
 def _sink_id(tree: dict) -> str:
     froms = {e["from_id"] for e in tree["edges"]}
     sinks = [s["id"] for s in tree["subgoals"] if s["id"] not in froms]
@@ -177,7 +194,8 @@ def enforce(tree: dict, scopes: dict[str, list[dict]], graph: dict[str, FileNode
                     "depends_on": [root] if root else [],
                     "agent_type": "sonnet",
                     "code_context": [
-                        {"path": rel, "symbols": [], "reason": "definition site"},
+                        {"path": rel, "symbols": [],
+                         "reason": _annotate_liveness("definition site", rel, graph)},
                         {"path": u, "symbols": [], "reason": "usage context (D1 cross-context)"},
                     ],
                     "constraints": ["Do not modify code."],
@@ -187,6 +205,12 @@ def enforce(tree: dict, scopes: dict[str, list[dict]], graph: dict[str, FileNode
                 log.append({"action": "d1-cross-context", "node": nid, "file": rel,
                             "xctx_node": xid, "usage_file": u, "usage_tokens": u_tokens,
                             "why": "usage file over threshold; duplication would gut per-node savings"})
+
+        # the liveness fact must travel WITH the file to the executor: the planner
+        # knowing a file is not-confirmed-live is useless if the executing agent
+        # judges it blind (the §2 mechanism, closed end-to-end)
+        for f in final:
+            f["reason"] = _annotate_liveness(f["reason"], f["path"], graph)
         node["code_context"] = final
 
         # J2 width guard

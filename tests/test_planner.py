@@ -164,3 +164,37 @@ def test_enforced_tree_loads_via_goaltree(tmp_path, graph):
     p.write_text(json.dumps(tree))
     gt = load_tree(str(p))                             # validates DAG + dangling refs
     assert any(s.id.startswith("xctx_") for s in gt.subgoals)
+
+
+# --- liveness facts travel WITH the file to the executor ----------------------------
+
+def test_nonlive_files_carry_liveness_annotation_in_reason(graph):
+    """The §2 mechanism, closed end-to-end: the planner knows plugin.py is
+    unknown_dynamic, but the executing agent only reads code_context reasons.
+    The fact must travel into the reason, or the executor judges blind."""
+    scopes = {"analyze": [{"path": "pkg/plugin.py", "reason": "suspicious"}]}
+    tree, _ = enforce(_template_tree(), scopes, graph, MINIREPO)
+    analyze = next(s for s in tree["subgoals"] if s["id"] == "analyze")
+    plugin = next(f for f in analyze["code_context"] if f["path"] == "pkg/plugin.py")
+    assert "liveness:" in plugin["reason"]
+    assert "dynamically" in plugin["reason"]
+
+
+def test_orphan_kept_with_annotation(graph):
+    """Orphans are KEPT (dropping would remove legit reference material — e.g.
+    test files in an impact node) but annotated with the zero-callers fact,
+    and logged."""
+    scopes = {"analyze": [{"path": "pkg/orphan.py", "reason": "suspicious"}]}
+    tree, log = enforce(_template_tree(), scopes, graph, MINIREPO)
+    analyze = next(s for s in tree["subgoals"] if s["id"] == "analyze")
+    orphan = next(f for f in analyze["code_context"] if f["path"] == "pkg/orphan.py")
+    assert "liveness:" in orphan["reason"]
+    assert any(e["action"] == "d1-orphan-no-usage-context" for e in log)
+
+
+def test_live_files_reasons_untouched(graph):
+    scopes = {"analyze": [{"path": "pkg/core.py", "reason": "topical"}]}
+    tree, _ = enforce(_template_tree(), scopes, graph, MINIREPO)
+    analyze = next(s for s in tree["subgoals"] if s["id"] == "analyze")
+    core = next(f for f in analyze["code_context"] if f["path"] == "pkg/core.py")
+    assert core["reason"] == "topical"
