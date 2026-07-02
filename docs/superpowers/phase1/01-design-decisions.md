@@ -69,5 +69,9 @@ Known limits, stated now so they don't surprise later:
 First artifact of the design/build session: the import/call-site extractor (static
 pass of D2), before any LLM planning logic. Everything else in Phase 1 consumes the
 graph; nothing upstream of it depends on the LLM. Test it against the verified fact
-above (twilio_verify → zero live in-edges, one commented import) and against Quarry's
-scraper surface as the coupled/harder case.
+above (twilio_verify → `confirmed_zero`, one commented import) and against Quarry's
+scraper surface as the coupled/harder case. **Third required test: at least one
+dynamic-dispatch case (e.g. a FastAPI decorator-registered route) asserting the
+extractor emits `unknown_dynamic` — not `confirmed_zero`.** Without this test the
+suite passes entirely on clean static cases while the one risk case D2 exists to
+catch degrades silently.
