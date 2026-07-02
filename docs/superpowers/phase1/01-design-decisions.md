@@ -53,7 +53,16 @@ Known limits, stated now so they don't surprise later:
 - **Dynamic imports / string-based dispatch evade static import graphs.** Python
   `importlib`, FastAPI route registration by decorator, etc. — the extractor's misses
   must be treated as "unknown", never as "no callers". An evasion-shaped false
-  "zero-in-edges" would recreate the §2 failure with extra confidence.
+  "zero-in-edges" is *worse* than the §2 bug: same overconfident finding, but with a
+  graph fact attached as false corroboration — looks more rigorous in review, not less.
+- **Tri-state in the type, not the docs (interface requirement, binding on the
+  extractor before build):** per-file caller status is an enum
+  `{confirmed_zero, unknown_dynamic, has_callers}` — never a boolean or a
+  possibly-empty edge list. If "unknown" and "zero" both surface as `[]`, the
+  distinction exists only in this document and dies at the first consumer. Any file
+  where the extractor detected dynamic-dispatch markers it can't resolve (decorator
+  registration, `importlib`, string dispatch) is `unknown_dynamic`, and consumers must
+  handle that arm explicitly — the type forces what the guardrail only states.
 
 ## D3 — build order: extractor first
 
