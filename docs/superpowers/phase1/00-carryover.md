@@ -95,14 +95,35 @@ directly visible in the artifacts):**
 - A avoids it by brute force: every node sees everything, so the disabling evidence is
   always in-context.
 
+**Why this failure mode is the dangerous one (not the recall misses):** from outside
+the node, a scoping failure and a correctness failure are **indistinguishable**. B's
+false alarm was a well-formed, located, evidence-quoting, high-severity finding —
+nothing in its structure signals "produced by starved context." A missing finding is
+visibly a gap; a confident false alarm reads as a correct finding until checked
+against ground truth. Consequence for all of Phase 1: **the planner can never be
+validated by output plausibility** — only by the blind grade against the frozen key.
+"The output looks right" is not evidence and never will be.
+
 **The rule the planner must not inherit (carry this into design):** *an
 absence/severity judgment about a file requires the node to also see that file's usage
-context (call sites / wiring), not just its definition site.* Equivalent placement
-form: route a suspicious file to the node that holds its usage context, never to the
-node that merely matches its topic keyword. This is the failure mode topic-keyword
-scoping (R5 + J3) produces under starvation: **scoping that removes exculpatory
-context converts correct hedging into confident false alarms** — it costs precision,
-not recall.
+context (call sites / wiring), not just its definition site.* Placement form: route a
+suspicious file to the node that holds its usage context, never to the node that
+merely matches its topic keyword. This is the failure mode topic-keyword scoping
+(R5 + J3) produces under starvation: **scoping that removes exculpatory context
+converts correct hedging into confident false alarms** — it costs precision, not
+recall.
+
+**Required fallback — placement alone can be unsatisfiable.** C escaped this bug
+because one of its nodes (`sec_authinput`) happened to bundle the suspicious file
+*with* its wiring. That bundling is not guaranteed: security topics do not always
+co-locate definition and usage, and on Quarry (higher coupling, usage scattered
+across files) the no-bundling case is *more* likely than on Engel. So the placement
+principle needs an explicit escape hatch: **when no node's topic bundles a suspicious
+file with its usage context, the planner must either (a) widen that node's scope to
+pull in the usage context anyway, accepting the token cost, or (b) flag the file as
+requiring cross-node context and handle it explicitly. Silently assigning it to the
+best-topic-match node — what J3 did — is the one prohibited outcome.** A planner that
+satisfies the placement rule only when it's easy has not inherited the fix.
 
 ---
 
@@ -136,9 +157,41 @@ not recall.
    33–71% vs A overall; on Quarry specifically 52–68%, mostly from per-node scoping
    (R1), not file choice.
 
-## What Phase 1 must do first (the gate, restated)
+## What Phase 1 must do first (the gate, self-contained)
 
 Automate the scoping (supply J1–J3 by machine), run it on the SAME 6 tasks at file
-granularity, blind-grade the same way, and check it reproduces the Stage 2 result
-(≈ hand-B / C quality band at ≥25% cost saving vs A, per `gate.py` Rule A). Failure to
-reproduce is a result to surface, not to smooth over. Only then: symbol slicing.
+granularity, blind-grade the same way, and check it reproduces the Stage 2 result.
+Failure to reproduce is a result to surface, not to smooth over. Only then: symbol
+slicing.
+
+**"Reproduce Stage 2" means, numerically (Rule A, as implemented in `gate.py` —
+restated here so this doc stands alone):**
+
+Per task, with planner-B as the candidate arm and dump-A as the baseline, 3 runs each:
+
+1. **Quality band** = [min, max] fraction of checklist items passed across the 3 runs.
+2. **Per-task win:** candidate's band may not sit more than **1 checklist item below**
+   A's band (worse by >1 item = lose outright, cost irrelevant); otherwise cost
+   decides: candidate's **median total tokens must be ≥25% below** A's.
+3. **Critical flag is a separate axis, never averaged in:** on flagged tasks
+   (engel_security item 1 no-auth; quarry_security item 1 SSRF) the candidate must
+   catch the critical finding — hand-B did in 3/3 runs on both. Missing it is not
+   "equal quality" regardless of band.
+4. **Portfolio verdict:** win on **≥4 of 6** tasks.
+
+**The concrete target — what hand-B actually posted (planner-B is measured against
+reproducing this, same tasks, same frozen checklists, same blind protocol):**
+
+| task | A quality | hand-B quality | A median tok | hand-B median tok | B save |
+|---|---|---|---|---|---|
+| engel_addfeature | 78–100% | 89–100% | 50,791 | 34,191 | 33% |
+| engel_refactor | 100% | 100% | 47,933 | 29,307 | 39% |
+| engel_security | 75% | 67% (known loss, §2) | 127,830 | 37,553 | 71% |
+| quarry_addfeature | 25–88% | 75–88% | 197,970 | 94,368 | 52% |
+| quarry_refactor | 38–100% | 75–100% (soft, §3.1) | 189,638 | 87,681 | 54% |
+| quarry_security | 50–60% | 60–70% | 307,297 | 98,995 | 68% |
+
+Interpretation guardrails: planner-B matching hand-B's engel_security 67% is
+*inheriting the known failure* (§2), not parity — the fallback rule exists to beat it.
+quarry_refactor carries no evidentiary weight in either direction (§3.1). n=3 bands
+are noisy; a single-task band shift of one item is not a story.
