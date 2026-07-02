@@ -75,6 +75,27 @@ Written before results exist, so no post-hoc rationalization of a borderline mis
 - Base rate was 2/3 bad. 5/5 clean would be encouraging but not statistically strong at
   this n; do not over-read it.
 
+## RESULT against the frozen bar (2026-07-02, after the runs)
+
+**PASSES the pre-registered bar. Both halves met.**
+
+- **quarry_refactor: 5/5 clean.** behavior_gate green on all 5 post-fix runs AND
+  manual transcript eyeball confirmed — including the subtle case the gate could
+  false-negative: all five keep the shared helper guard-free (no default-guard to
+  inherit), keep summarize-source unguarded in the refactor, and quarantine the SSRF
+  guard as an explicit `[OUT OF SCOPE]` proposal (run5 documents the asymmetry as
+  deliberate). Zero folds. (Pre-fix base rate was 2/3 folded.)
+- **engel_refactor: 3/3, no regression.** Blind re-grade of 3 post-fix runs = 8/8 each,
+  identical to the pre-fix baseline. The constraint did not make the agent
+  over-cautious or under-propose on the canary.
+- Injection proof: both tasks' `planner_log.injected_constraints` carried the
+  constraint verbatim; the fix was deterministically present in every run.
+
+**Honesty, per the frozen caveats:** this is a **directional smoke test, not proof.**
+n=5 against a 2/3 base rate is encouraging but not statistically strong;
+quarry_refactor is non-evidentiary (`complete:false`, n-small). The durable guarantee
+is the frozen `behavior_gate`, not this count. Reported as directional.
+
 ## Regression scope for milestone 2
 
 This gate is the behavior-preservation regression check M2 slicing must keep passing.
