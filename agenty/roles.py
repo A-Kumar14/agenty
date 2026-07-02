@@ -16,8 +16,6 @@ the D1 handler) lives in the planner, not here.
 """
 from __future__ import annotations
 
-import os
-import time
 from enum import Enum
 from pathlib import Path
 
@@ -144,43 +142,19 @@ def render_roles_prompt(graph: dict[str, FileNode], skeletons: dict[str, str]) -
 
 
 _MODEL = "claude-haiku-4-5"
-_MAX_TOKENS = 16384
-_MAX_ATTEMPTS = 5
 _BATCH = 25  # files per LLM call — keeps outputs well under the token cap
 
 
-def _parse_batch(client, prompt: str) -> list[FileRoleLLM]:
-    last_err: Exception | None = None
-    for attempt in range(_MAX_ATTEMPTS):
-        if attempt > 0:
-            time.sleep(min(2 ** attempt, 10))
-        try:
-            resp = client.messages.parse(
-                model=_MODEL,
-                max_tokens=_MAX_TOKENS,
-                messages=[{"role": "user", "content": prompt}],
-                output_format=RolesOutput,
-            )
-            if resp.parsed_output is None:
-                raise ValueError(f"no parsed output (stop_reason={resp.stop_reason})")
-            return resp.parsed_output.files
-        except Exception as e:  # noqa: BLE001 - retry on any failure (API or parse)
-            last_err = e
-    raise ValueError(f"role assignment failed after {_MAX_ATTEMPTS} tries: {last_err}") from last_err
-
-
-def assign_roles(repo_root: Path, model: str = _MODEL) -> list[FileRole]:
+def assign_roles(repo_root: Path, model: str = _MODEL,
+                 usage: dict | None = None) -> list[FileRole]:
     """Build graph + skeletons, label in batches, join code-derived liveness.
 
     Post-conditions enforced here, not trusted from the model: every repo file
-    labeled exactly once; hallucinated paths rejected."""
-    import anthropic
+    labeled exactly once; hallucinated paths rejected. Pass `usage` to accumulate
+    the pass's own token cost (planner-overhead accounting)."""
+    from agenty.llmcall import get_client, parse_structured
 
-    key = os.environ.get("ANTHROPIC_API_KEY", "")
-    if key and not key.isascii():
-        raise ValueError("ANTHROPIC_API_KEY contains non-ASCII characters")
-    client = anthropic.Anthropic()
-
+    client = get_client()
     repo_root = Path(repo_root)
     graph = build_graph(repo_root)
     skeletons = {rel: file_skeleton(repo_root / rel) for rel in graph}
@@ -192,7 +166,8 @@ def assign_roles(repo_root: Path, model: str = _MODEL) -> list[FileRole]:
         batch = to_llm[i:i + _BATCH]
         prompt = render_roles_prompt({r: graph[r] for r in batch},
                                      {r: skeletons[r] for r in batch})
-        for fr in _parse_batch(client, prompt):
+        out = parse_structured(client, prompt, RolesOutput, model, usage=usage)
+        for fr in out.files:
             if fr.path not in graph:
                 continue  # hallucinated path — drop, never invent a file
             labeled[fr.path] = fr
