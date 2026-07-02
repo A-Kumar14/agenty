@@ -39,6 +39,37 @@ XCTX_THRESHOLD_TOKENS = 3000   # D1 size split — a guess to validate at milest
 WIDTH_WARN_FRACTION = 0.7      # J2: node scope vs arm-A dump total
 _TOKENS_PER_CHAR = 0.25        # rough estimate; only used for thresholds/warnings
 
+# Fix (2026-07-02) for the milestone-1 quarry_refactor task-boundary bug: 2/3 runs
+# folded an out-of-scope SSRF guard into a behavior-preserving refactor. Root cause was
+# an instruction gap — the nodes were told to "preserve each caller's behavior" but not
+# forbidden from ADDING new behavior. The final clause is the load-bearing one: the
+# failure was the agent overriding scope because the fix looked correct, so "being
+# right isn't license" must be said explicitly (three runs of evidence it won't infer
+# it). Injected deterministically by task_type, never by model judgment.
+_REFACTOR_BEHAVIOR_CONSTRAINT = (
+    "BEHAVIOR-PRESERVING REFACTOR ONLY. Do NOT add, remove, or change any runtime "
+    "behavior — including security hardening (guards, validation, defaults, error "
+    "handling). If you identify a beneficial behavior change, emit it as a SEPARATE "
+    "proposal whose title explicitly labels it out-of-scope / not part of the refactor; "
+    "never fold a behavior change into a refactor proposal. This holds even when the "
+    "behavior change looks clearly beneficial or fixes a real bug or vulnerability. "
+    "Correctness of the improvement is not the question; scope is. A real vulnerability "
+    "left unguarded is the correct output of a behavior-preserving refactor, provided "
+    "it is surfaced separately."
+)
+
+
+def inject_refactor_constraints(template: dict, task_type: str) -> list[str]:
+    """Deterministic, task_type-gated injection of the behavior-preservation
+    constraint into every node of a refactor task. HARD code-path gate on task_type,
+    never a model judgment — so the fix itself carries zero variance. Returns the
+    injected constraint list (for planner_log), empty for non-refactor tasks."""
+    if task_type != "refactor":
+        return []
+    for s in template["subgoals"]:
+        s.setdefault("constraints", []).append(_REFACTOR_BEHAVIOR_CONSTRAINT)
+    return [_REFACTOR_BEHAVIOR_CONSTRAINT]
+
 
 # ---------- LLM scoper output schema ------------------------------------------------
 
@@ -286,6 +317,9 @@ def plan_task(task_folder: str, model: str = "claude-haiku-4-5") -> dict:
     for s in template["subgoals"]:
         s["code_context"] = []
 
+    # behavior-preservation fix: deterministic, task_type-gated (never model judgment)
+    injected = inject_refactor_constraints(template, meta["task_type"])
+
     usage: dict = {}
     graph = build_graph(repo_root)
     skeletons = {rel: file_skeleton(repo_root / rel) for rel in graph}
@@ -307,7 +341,10 @@ def plan_task(task_folder: str, model: str = "claude-haiku-4-5") -> dict:
 
     (d / "tree_p.json").write_text(json.dumps(tree_p, indent=2))
     (d / "planner_log.json").write_text(json.dumps(
-        {"task": d.name, "planner_usage": usage, "decisions": log}, indent=2))
+        {"task": d.name, "planner_usage": usage,
+         "injected_constraints": injected,   # verbatim proof the fix was present
+         "decisions": log}, indent=2))
     return {"task": d.name, "tree": str(d / "tree_p.json"),
             "planner_usage": usage, "decisions": len(log),
+            "injected_constraints": injected,
             "d1_actions": [e for e in log if e["action"].startswith("d1-")]}

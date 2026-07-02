@@ -198,3 +198,31 @@ def test_live_files_reasons_untouched(graph):
     analyze = next(s for s in tree["subgoals"] if s["id"] == "analyze")
     core = next(f for f in analyze["code_context"] if f["path"] == "pkg/core.py")
     assert core["reason"] == "topical"
+
+
+# --- behavior-preservation fix: deterministic, task_type-gated injection --------------
+
+def test_refactor_constraint_injected_into_every_node():
+    from agenty.planner import inject_refactor_constraints, _REFACTOR_BEHAVIOR_CONSTRAINT
+    tmpl = _template_tree()
+    injected = inject_refactor_constraints(tmpl, "refactor")
+    assert injected == [_REFACTOR_BEHAVIOR_CONSTRAINT]
+    for s in tmpl["subgoals"]:
+        assert _REFACTOR_BEHAVIOR_CONSTRAINT in s["constraints"]  # reaches the executor
+
+
+def test_non_refactor_tasks_untouched():
+    from agenty.planner import inject_refactor_constraints
+    for tt in ("security", "add-feature"):
+        tmpl = _template_tree()
+        assert inject_refactor_constraints(tmpl, tt) == []
+        for s in tmpl["subgoals"]:
+            assert all("BEHAVIOR-PRESERVING" not in c for c in s.get("constraints", []))
+
+
+def test_injection_is_pure_function_of_task_type_not_content():
+    # same task_type -> same result, regardless of tree content (no model judgment)
+    from agenty.planner import inject_refactor_constraints
+    a, b = _template_tree(), _template_tree()
+    b["goal"] = "totally different refactor goal about caching"
+    assert inject_refactor_constraints(a, "refactor") == inject_refactor_constraints(b, "refactor")
