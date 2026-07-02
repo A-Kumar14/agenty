@@ -49,7 +49,8 @@ def _ideal(node: Subgoal, completed: dict, inp) -> ContextBundle:
 def build_context(node: Subgoal, completed: dict[str, NodeOutput], inp, arm: str) -> ContextBundle:
     """One dispatcher. B is real logic (edge/scoped); A and C are loaders of
     hand-authored context that hard-fail rather than compute."""
-    if arm in ("B", "curated"):
+    if arm in ("B", "curated", "P", "planner"):
+        # P = planner-authored tree, identical mechanism to B; only the tree differs
         return assemble_bundle(node, completed, inp.tree.edges, repo_root=inp.repo_root)
     if arm in ("A", "dump"):
         return _dump(node, completed, inp)

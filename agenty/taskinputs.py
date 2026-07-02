@@ -36,7 +36,9 @@ def _read_json(folder: Path, name: str) -> dict:
     return json.loads(p.read_text())
 
 
-def load_task(folder: str, arms: list[str]) -> TaskInputs:
+def load_task(folder: str, arms: list[str], tree_name: str = "tree.json") -> TaskInputs:
+    """tree_name selects the tree variant: hand-B default, or 'tree_p.json' for
+    planner-authored trees (arm P runs on identical machinery)."""
     d = Path(folder)
     if not d.is_dir():
         raise TaskInputError(f"task folder not found: {folder}")
@@ -45,7 +47,7 @@ def load_task(folder: str, arms: list[str]) -> TaskInputs:
     if meta.get("task_type") not in OUTPUT_SCHEMAS:
         raise TaskInputError(f"{d.name}: unknown task_type {meta.get('task_type')!r}")
 
-    tree = load_tree(str(d / "tree.json"))   # validates DAG / dangling refs
+    tree = load_tree(str(d / tree_name))   # validates DAG / dangling refs
 
     checklist = _read_json(d, "checklist.json")["items"]
     if not (8 <= len(checklist) <= 12):

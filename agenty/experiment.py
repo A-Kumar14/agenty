@@ -23,7 +23,9 @@ def run_cell(task_folder: str, arm: str, run: int, runs_root: Path,
     `verbose` prints per-node activity (agent, model, status, tokens, item count, time
     — counts only, never finding content, so it does not spoil blind grading)."""
     runner = runner or runner_mod.run_node
-    inp = load_task(task_folder, arms=[arm])
+    # arm P runs the planner-authored tree through identical B machinery
+    tree_name = "tree_p.json" if arm == "P" else "tree.json"
+    inp = load_task(task_folder, arms=[arm], tree_name=tree_name)
     by_id = {sg.id: sg for sg in inp.tree.subgoals}
     schema = inp.output_schema
 
@@ -102,6 +104,6 @@ def run_matrix(task_folders: list[str], arms: list[str], runs: int,
                 if cell_done(runs_root, task_id, arm, r):
                     print(f"skip {task_id}/{arm}/run{r} (done)")
                     continue
-                armname = {"A": "DUMP", "C": "IDEAL", "B": "CURATED"}.get(arm, arm)
+                armname = {"A": "DUMP", "C": "IDEAL", "B": "CURATED", "P": "PLANNER"}.get(arm, arm)
                 print(f"\nrun  {task_id}/{arm}/run{r}  [{armname}] ...")
                 run_cell(folder, arm, r, runs_root, counter=counter, verbose=verbose)
