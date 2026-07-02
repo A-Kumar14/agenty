@@ -195,3 +195,22 @@ Interpretation guardrails: planner-B matching hand-B's engel_security 67% is
 *inheriting the known failure* (§2), not parity — the fallback rule exists to beat it.
 quarry_refactor carries no evidentiary weight in either direction (§3.1). n=3 bands
 are noisy; a single-task band shift of one item is not a story.
+
+## Two checks owed at design time (flagged 2026-06-27, resolve during planner design,
+not before)
+
+1. **The J3 escape-hatch option (b) needs a defined handler or it's a TODO wearing a
+   design decision's clothes.** "Flag as cross-node-context and handle explicitly"
+   must resolve to a concrete mechanism — e.g. duplicate the file into both nodes, or
+   route both perspectives into a synthesis step — and the implementation must be
+   checked for the silent-no-op failure: a flag that only logs a warning and then
+   best-topic-matches anyway reintroduces exactly the §2 failure mode with an audit
+   trail that *looks* like compliance.
+2. **The target table overstates its own strength — the usable target set is 4 tasks,
+   not 6.** quarry_refactor is already ruled non-evidentiary (§3.1) and engel_security
+   67% is the number to *avoid* hitting, not to hit. Milestone 1's gate is honestly:
+   "≥4/6 per Rule A, where only 4 tasks carry real signal, judged against a table
+   built on n=3 — the smallest sample this project accepts anywhere." Proceeding on it
+   is fine (re-running for more samples is expensive and the caveat is named), but
+   "reproduces the target table" must not be read as stronger evidence than that when
+   making the planner go/no-go call.
