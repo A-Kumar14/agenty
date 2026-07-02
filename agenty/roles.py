@@ -37,6 +37,7 @@ class Role(str, Enum):
     SCHEMAS_CONTRACTS = "schemas_contracts"  # request/response shapes, validation
     TESTS = "tests"
     TOOLING = "tooling"                    # scripts, migrations, build glue
+    PACKAGE_INIT = "package_init"          # package initializer (often empty / re-exports)
     OTHER = "other"                        # escape valve — substantive rationale required
 
 
@@ -93,12 +94,26 @@ class FileRole(BaseModel):
     liveness: Liveness
 
 
+def _deterministic_labels(graph: dict[str, FileNode],
+                          skeletons: dict[str, str]) -> dict[str, FileRoleLLM]:
+    """Files labelable without an LLM. Empty __init__.py is package_init by
+    definition — sending it to the model burns tokens and returns OTHER noise
+    (observed in the first live coverage run)."""
+    pre = {}
+    for rel in graph:
+        if rel.rsplit("/", 1)[-1] == "__init__.py" and not skeletons.get(rel, "").strip():
+            pre[rel] = FileRoleLLM(path=rel, roles=[Role.PACKAGE_INIT],
+                                   rationale="empty package initializer (deterministic label)")
+    return pre
+
+
 _INSTRUCTIONS = """\
 You are labeling files of a Python repository with topical roles. For EVERY file
 listed below, choose one or more roles from this fixed vocabulary:
 
   entry_wiring, http_endpoints, config_secrets, data_model, data_access,
-  external_calls, business_logic, schemas_contracts, tests, tooling, other
+  external_calls, business_logic, schemas_contracts, tests, tooling,
+  package_init, other
 
 Rules:
 - Ground every choice in the FACTS block (import graph) and SKELETON (signatures,
@@ -170,10 +185,11 @@ def assign_roles(repo_root: Path, model: str = _MODEL) -> list[FileRole]:
     graph = build_graph(repo_root)
     skeletons = {rel: file_skeleton(repo_root / rel) for rel in graph}
 
+    labeled: dict[str, FileRoleLLM] = _deterministic_labels(graph, skeletons)
     rels = sorted(graph)
-    labeled: dict[str, FileRoleLLM] = {}
-    for i in range(0, len(rels), _BATCH):
-        batch = rels[i:i + _BATCH]
+    to_llm = [r for r in rels if r not in labeled]
+    for i in range(0, len(to_llm), _BATCH):
+        batch = to_llm[i:i + _BATCH]
         prompt = render_roles_prompt({r: graph[r] for r in batch},
                                      {r: skeletons[r] for r in batch})
         for fr in _parse_batch(client, prompt):

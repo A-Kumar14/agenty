@@ -86,6 +86,30 @@ def _resolve(dotted: str, mods: dict[str, str]) -> str | None:
     return None
 
 
+def _ancestor_inits(target: str, mods: dict[str, str]) -> list[str]:
+    """Package __init__.py files that EXECUTE when target is imported. Importing
+    a.b.c runs a/__init__.py and a/b/__init__.py — omitting these edges asserts
+    dormant_or_dead for files that run on every import (a false liveness fact)."""
+    inits = []
+    parts = target.split("/")[:-1]
+    for i in range(1, len(parts) + 1):
+        cand = "/".join(parts[:i]) + "/__init__.py"
+        if cand in mods.values() and cand != target:
+            inits.append(cand)
+    return inits
+
+
+# Files invoked by runner convention, invisible to the import graph. Pattern match
+# on names only — same no-resolution discipline as _REGISTRATION_BASES.
+def _convention_marker(rel: str) -> str | None:
+    name = rel.rsplit("/", 1)[-1]
+    in_tests_dir = "tests" in rel.split("/")[:-1]
+    if name == "conftest.py" or (name.startswith("test_") and name.endswith(".py")) \
+            or (in_tests_dir and name.endswith(".py")):
+        return "convention:pytest-discovery"
+    return None
+
+
 def _rel_base(rel_path: str, level: int) -> str:
     """Package prefix for a level-N relative import from rel_path."""
     parts = rel_path[:-3].split("/")
@@ -223,6 +247,9 @@ def build_graph(repo_root: Path) -> dict[str, FileNode]:
                 if hit and hit != rel:
                     string_refs.setdefault(hit, []).append(f"string-ref:{rel}")
 
+        # importing a.b.c also executes the ancestor package __init__ files
+        for tgt in list(edges):
+            edges.update(i for i in _ancestor_inits(tgt, mods) if i != rel)
         node.imports = sorted(edges)
 
         # best-effort call sites: name() and module.attr() through the import map
@@ -250,6 +277,9 @@ def build_graph(repo_root: Path) -> dict[str, FileNode]:
 
     # markers + status. Dynamic check is UNCONDITIONAL — nonzero branch included.
     for rel, node in nodes.items():
+        conv = _convention_marker(rel)
+        if conv:
+            node.dynamic_markers.append(conv)
         node.dynamic_markers.extend(string_refs.get(rel, []))
         node.dynamic_markers.extend(f"unresolved-dynamic-import:{u}" for u in unresolved_dynamic)
         node.has_unresolved_dynamic = bool(node.dynamic_markers)

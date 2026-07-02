@@ -107,3 +107,19 @@ def test_live_assign_roles_engel():
     assert Role.CONFIG_SECRETS in by_path["app/core/config.py"].roles
     # every repo file got labeled; no hallucinated paths
     assert set(by_path) == set(build_graph(ENGEL))
+
+
+# --- deterministic pre-labeling (from the first live coverage run) --------------
+
+def test_empty_init_prelabeled_without_llm():
+    """Empty __init__.py files burned LLM calls and surfaced as OTHER noise in the
+    coverage run. They are deterministically labelable: package_init, no LLM."""
+    from agenty.roles import _deterministic_labels
+    root = FIXTURES / "minirepo"
+    graph = build_graph(root)
+    skeletons = {rel: file_skeleton(root / rel) for rel in graph}
+    pre = _deterministic_labels(graph, skeletons)
+    assert "pkg/__init__.py" in pre
+    assert pre["pkg/__init__.py"].roles == [Role.PACKAGE_INIT]
+    # non-init and non-empty files are NOT pre-labeled — they go to the LLM
+    assert "pkg/core.py" not in pre

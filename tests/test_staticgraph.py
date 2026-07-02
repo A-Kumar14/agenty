@@ -146,3 +146,25 @@ def test_skeleton_keeps_module_and_class_level_assignments():
     from agenty.staticgraph import file_skeleton
     sk = file_skeleton(FIXTURES / "minirepo" / "pkg" / "core.py")
     assert "PLUGIN_MODULE" in sk
+
+
+# --- liveness truth fixes (from the first live coverage run) -------------------
+
+def test_package_init_gets_implicit_ancestor_edges():
+    """Importing pkg.core EXECUTES pkg/__init__.py at runtime — the ancestor
+    package inits must receive in-edges, or the graph asserts dormant_or_dead
+    for files that run on every import (a confidently-wrong liveness fact)."""
+    g = build_graph(FIXTURES / "minirepo")
+    node = g["pkg/__init__.py"]
+    assert "pkg/api.py" in node.imported_by
+    assert node.caller_status is CallerStatus.HAS_CALLERS
+
+
+def test_pytest_convention_is_unknown_dynamic():
+    """Test files have zero static in-edges but pytest invokes them by discovery
+    convention — dynamic dispatch the import graph cannot see. dormant_or_dead
+    here is factually wrong; unknown_dynamic is the honest arm."""
+    g = build_graph(FIXTURES / "minirepo")
+    node = g["tests/test_thing.py"]
+    assert node.caller_status is CallerStatus.UNKNOWN_DYNAMIC
+    assert any("convention:pytest" in m for m in node.dynamic_markers)
