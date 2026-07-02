@@ -6,9 +6,12 @@ Usage:
     uv run python scripts/plan_all.py
 """
 import glob
+import sys
 from pathlib import Path
 
-from agenty.planner import plan_task
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # repo root
+
+from agenty.planner import plan_task  # noqa: E402
 
 
 def main() -> None:
