@@ -400,3 +400,171 @@ def test_lint_catches_unparseable_and_missing_kept_body_and_lost_imports():
     assert lint_slice(RENDER_SRC, "def broken(:", keep) != []
     assert lint_slice(RENDER_SRC, good.replace("return x + 1", ""), keep) != []
     assert lint_slice(RENDER_SRC, good.replace("import os\n", ""), keep) != []
+
+
+import json
+from agenty.slicer import enforce_slices, SLICE_MIN_FILE_TOKENS
+
+
+def _mk_repo(tmp_path):
+    (tmp_path / "big.py").write_text(RENDER_SRC + ("\n# pad" * 2000))   # > floor
+    (tmp_path / "small.py").write_text("X = 1\n")                        # < floor
+    (tmp_path / "chain.py").write_text(CHAIN_SRC + ("\n# pad" * 2000))
+    return tmp_path
+
+
+def _tree(reason_big="analysis surface", task_type="security"):
+    return {
+        "goal": "g",
+        "subgoals": [
+            {"id": "n1", "description": "d", "depends_on": [], "agent_type": "sonnet",
+             "code_context": [
+                 {"path": "big.py", "symbols": [], "reason": reason_big},
+                 {"path": "small.py", "symbols": [], "reason": "tiny"}],
+             "constraints": []},
+            {"id": "sink", "description": "merge", "depends_on": ["n1"],
+             "agent_type": "sonnet", "code_context": [], "constraints": []},
+        ],
+        "edges": [{"from_id": "n1", "to_id": "sink", "select": ["findings"]}],
+    }
+
+
+def _choices(big_syms=("kept",), mode="slice", edit_target=False):
+    return {"n1": [
+        {"path": "big.py", "mode": mode, "symbols": list(big_syms),
+         "edit_target": edit_target, "reason": "r"},
+        {"path": "small.py", "mode": "slice", "symbols": ["anything"],
+         "edit_target": False, "reason": "r"},
+    ]}
+
+
+def test_enforce_slices_happy_path_fills_symbols_and_logs_kept_tokens(tmp_path):
+    repo = _mk_repo(tmp_path)
+    tree2, log = enforce_slices(_tree(), _choices(), repo, task_type="security")
+    n1 = tree2["subgoals"][0]
+    big = next(f for f in n1["code_context"] if f["path"] == "big.py")
+    assert "kept" in big["symbols"]                  # selected ∪ closure, final
+    assert big["reason"] == "analysis surface"       # reason (liveness carrier) untouched
+    sliced = [e for e in log if e["action"] == "slice"]
+    assert sliced and {"kept_tokens", "whole_tokens"} <= set(sliced[0])
+
+
+def test_trigger1_size_floor_forces_whole(tmp_path):
+    repo = _mk_repo(tmp_path)
+    tree2, log = enforce_slices(_tree(), _choices(), repo, task_type="security")
+    small = next(f for f in tree2["subgoals"][0]["code_context"]
+                 if f["path"] == "small.py")
+    assert small["symbols"] == []                    # whole
+    assert any(e["action"] == "whole" and e["trigger"] == "size-floor"
+               and e["file"] == "small.py" for e in log)
+
+
+def test_trigger3_empty_or_whole_mode_forces_whole(tmp_path):
+    repo = _mk_repo(tmp_path)
+    _, log = enforce_slices(_tree(), _choices(big_syms=()), repo, "security")
+    assert any(e["trigger"] == "empty-selection" for e in log)
+
+
+def test_trigger4_refactor_edit_target_forces_whole(tmp_path):
+    repo = _mk_repo(tmp_path)
+    _, log = enforce_slices(_tree(task_type="refactor"),
+                            _choices(edit_target=True), repo, task_type="refactor")
+    assert any(e["trigger"] == "refactor-edit-target" for e in log)
+    # NOT triggered on non-refactor tasks
+    _, log2 = enforce_slices(_tree(), _choices(edit_target=True), repo, "security")
+    assert not any(e.get("trigger") == "refactor-edit-target" for e in log2)
+
+
+def test_trigger5_matches_exact_d1_markers_only(tmp_path):
+    repo = _mk_repo(tmp_path)
+    for marker_reason in ("usage context of x.py (D1 widen)",
+                          "usage context (D1 cross-context)"):
+        _, log = enforce_slices(_tree(reason_big=marker_reason), _choices(),
+                                repo, "security")
+        assert any(e["trigger"] == "d1-usage-context" for e in log), marker_reason
+
+
+def test_trigger5_no_false_positive_on_usage_prose(tmp_path):
+    # real phrasing from the frozen engel_security tree — LLM prose containing
+    # 'usage' must NOT force whole-file (a prose match silently kills the slice)
+    repo = _mk_repo(tmp_path)
+    tree = _tree(reason_big="shows credential usage and request construction")
+    _, log = enforce_slices(tree, _choices(), repo, "security")
+    assert not any(e.get("trigger") == "d1-usage-context" for e in log)
+    assert any(e["action"] == "slice" for e in log)
+
+
+def test_trigger5_markers_match_what_planner_actually_generates():
+    # pins the cross-module coupling: if planner.py ever rephrases its generated
+    # D1 reasons, this fails at build time instead of silently reopening the
+    # engel_security false-alarm mechanism at grading time. The markers are
+    # code-generated constants (planner.py d1-widen / d1-cross-context branches),
+    # not prose — that's what makes exact matching sound.
+    import inspect
+    from agenty import planner as planner_mod
+    from agenty.slicer import D1_MARKERS
+    src = inspect.getsource(planner_mod)
+    for m in D1_MARKERS:
+        assert m in src, f"planner no longer generates marker {m!r}"
+
+
+def test_xctx_nodes_are_never_sliced(tmp_path):
+    repo = _mk_repo(tmp_path)
+    tree = _tree()
+    tree["subgoals"].insert(1, {
+        "id": "xctx_dead", "description": "judge with usage", "depends_on": ["n1"],
+        "agent_type": "sonnet",
+        "code_context": [{"path": "big.py", "symbols": [],
+                          "reason": "definition site"}],
+        "constraints": []})
+    choices = _choices()
+    choices["xctx_dead"] = [{"path": "big.py", "mode": "slice", "symbols": ["kept"],
+                             "edit_target": False, "reason": "r"}]
+    tree2, log = enforce_slices(tree, choices, repo, "security")
+    x = next(s for s in tree2["subgoals"] if s["id"] == "xctx_dead")
+    assert x["code_context"][0]["symbols"] == []
+    assert any(e["trigger"] == "xctx-node" for e in log)
+
+
+def test_trigger2_keep_fraction_forces_whole(tmp_path):
+    repo = _mk_repo(tmp_path)
+    (repo / "big.py").write_text(RENDER_SRC)  # small file, no pad: keep most of it
+    tree = _tree()
+    # select everything -> kept fraction ~1 -> whole  (floor lowered for test)
+    import agenty.slicer as S
+    old = S.SLICE_MIN_FILE_TOKENS
+    S.SLICE_MIN_FILE_TOKENS = 1
+    try:
+        _, log = enforce_slices(tree, _choices(big_syms=("kept", "elided", "C")),
+                                repo, "security")
+    finally:
+        S.SLICE_MIN_FILE_TOKENS = old
+    assert any(e["trigger"] == "keep-fraction" for e in log)
+
+
+def test_hallucinated_symbols_dropped_then_empty_forces_whole(tmp_path):
+    repo = _mk_repo(tmp_path)
+    _, log = enforce_slices(_tree(), _choices(big_syms=("no_such_fn",)),
+                            repo, "security")
+    assert any(e["action"] == "drop-hallucinated-symbol" for e in log)
+    assert any(e["trigger"] == "empty-selection" for e in log)
+
+
+def test_file_set_is_frozen_choices_cannot_add_files(tmp_path):
+    repo = _mk_repo(tmp_path)
+    ch = _choices()
+    ch["n1"].append({"path": "chain.py", "mode": "slice", "symbols": ["gate"],
+                     "edit_target": False, "reason": "r"})
+    tree2, log = enforce_slices(_tree(), ch, repo, "security")
+    paths = {f["path"] for f in tree2["subgoals"][0]["code_context"]}
+    assert "chain.py" not in paths                   # frozen M1 file set
+    assert any(e["action"] == "drop-file-not-in-tree" for e in log)
+
+
+def test_missing_choice_defaults_whole(tmp_path):
+    repo = _mk_repo(tmp_path)
+    tree2, log = enforce_slices(_tree(), {"n1": []}, repo, "security")
+    big = next(f for f in tree2["subgoals"][0]["code_context"]
+               if f["path"] == "big.py")
+    assert big["symbols"] == []
+    assert any(e["trigger"] == "no-choice-default-whole" for e in log)

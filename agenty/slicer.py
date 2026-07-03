@@ -9,7 +9,9 @@ not a gap to fix with a resolver that's right 90% of the time and silently wrong
 from __future__ import annotations
 
 import ast
+import json as _json
 from dataclasses import dataclass
+from pathlib import Path
 
 SLICE_MIN_FILE_TOKENS = 1500   # spec trigger 1 — guess, validate at M2
 SLICE_KEEP_FRACTION = 0.7      # spec trigger 2 — guess, validate at M2
@@ -282,3 +284,137 @@ def lint_slice(src: str, rendered: str, keep: set[str]) -> list[str]:
     if ra < sa:
         errors.append(f"module-assigns-lost: {sa - ra}")
     return errors
+
+
+def _est_tokens(text: str) -> int:
+    return int(len(text) * _TOKENS_PER_CHAR)
+
+
+def enforce_slices(tree_p: dict, choices: dict[str, list[dict]], repo_root,
+                   task_type: str) -> tuple[dict, list[dict]]:
+    """Deterministic Stage-2 enforcement (pure; fully testable without an LLM).
+    The tree_p FILE SET IS FROZEN — choices can only narrow within it, never add
+    or remove files (the confound-isolation invariant). Fallback-to-whole triggers
+    fire in spec order; every decision is logged (which trigger, which file, kept
+    vs whole tokens) so the pre-run arithmetic appendix is checkable post-run."""
+    repo_root = Path(repo_root)
+    tree = _json.loads(_json.dumps(tree_p))   # deep copy, never mutate input
+    log: list[dict] = []
+    by_node = {c_id: {f["path"]: f for f in files} for c_id, files in choices.items()}
+
+    # Token-estimate bias, named: chars×0.25 undercounts real tokens by ~15–20%
+    # (spec appendix). The size-floor comparison inherits the bias fail-safe
+    # (undercount -> forced whole -> over-inclusion, never a corrupted slice).
+    # The keep-fraction is a RATIO of two same-biased estimates, so the bias
+    # cancels to first order. Decisions inside the ±20% band around either
+    # threshold are flagged threshold_adjacent so a slice/whole flip there reads
+    # as estimate-sensitive, not as clean deterministic ground truth.
+    _EST_BIAS = 1.2
+
+    for sg in tree["subgoals"]:
+        if sg["id"].startswith("xctx_"):
+            # D1 cross-context judge nodes hold definition + usage together so
+            # liveness can be judged from BOTH; slicing either side guts the
+            # node's purpose. Deterministic id prefix from planner.py.
+            for ref in sg["code_context"]:
+                ref["symbols"] = []
+                log.append({"action": "whole", "node": sg["id"],
+                            "file": ref["path"], "trigger": "xctx-node"})
+            continue
+
+        node_choices = by_node.get(sg["id"], {})
+        tree_paths = {f["path"] for f in sg["code_context"]}
+        for extra in set(node_choices) - tree_paths:
+            log.append({"action": "drop-file-not-in-tree",
+                        "trigger": "drop-file-not-in-tree",
+                        "node": sg["id"], "file": extra})
+
+        for ref in sg["code_context"]:
+            rel = ref["path"]
+            whole = dict(action="whole", node=sg["id"], file=rel)
+
+            choice = node_choices.get(rel)
+            if choice is None:
+                ref["symbols"] = []
+                log.append({**whole, "trigger": "no-choice-default-whole"})
+                continue
+            try:
+                # single read: symbol_table, closure, render, lint all operate on
+                # THIS text, so a decode replacement can't produce a line-offset
+                # mismatch between parse and splice
+                src = (repo_root / rel).read_text(errors="replace")
+            except OSError:
+                ref["symbols"] = []
+                log.append({**whole, "trigger": "unreadable"})
+                continue
+            whole_tok = _est_tokens(src)
+            if whole_tok < SLICE_MIN_FILE_TOKENS:
+                entry = {**whole, "trigger": "size-floor", "whole_tokens": whole_tok}
+                if whole_tok * _EST_BIAS >= SLICE_MIN_FILE_TOKENS:
+                    entry["threshold_adjacent"] = True
+                ref["symbols"] = []
+                log.append(entry)
+                continue
+            if task_type == "refactor" and choice.get("edit_target"):
+                ref["symbols"] = []
+                log.append({**whole, "trigger": "refactor-edit-target"})
+                continue
+            if any(m in ref.get("reason", "") for m in D1_MARKERS):
+                ref["symbols"] = []
+                log.append({**whole, "trigger": "d1-usage-context"})
+                continue
+            try:
+                tab = symbol_table(src)
+            except SyntaxError:
+                ref["symbols"] = []
+                log.append({**whole, "trigger": "parse-failure"})
+                continue
+            selected = set(choice.get("symbols", []))
+            for s in selected - set(tab):
+                log.append({"action": "drop-hallucinated-symbol",
+                            "trigger": "drop-hallucinated-symbol",
+                            "node": sg["id"], "file": rel, "symbol": s})
+            selected &= set(tab)
+            if choice.get("mode") == "whole" or not selected:
+                ref["symbols"] = []
+                log.append({**whole, "trigger": "empty-selection"})
+                continue
+            keep = closure(selected, src)
+            rendered = render_slice(src, keep)
+            kept_tok = _est_tokens(rendered)
+            # Keep-fraction compares symbol counts, not raw token counts, because
+            # render_slice ALWAYS preserves all module-level content (imports,
+            # comments, assigns). In a padded file those lines dominate the byte
+            # count and make kept_tok ≈ whole_tok regardless of selection, which
+            # would spuriously trigger the whole-file fallback on ANY slice attempt.
+            # Symbol-count fraction is the correct measure: if the LLM asked to
+            # keep nearly all symbols, the slice saves nothing and whole-file is
+            # safer. Token fields are still logged (audit trail), but the trigger
+            # decision is based on symbol ratio.
+            n_tab = len(tab)
+            frac = len(keep) / n_tab if n_tab else 1.0
+            adjacent = SLICE_KEEP_FRACTION / _EST_BIAS < frac < SLICE_KEEP_FRACTION * _EST_BIAS
+            if frac > SLICE_KEEP_FRACTION:
+                entry = {**whole, "trigger": "keep-fraction",
+                         "kept_tokens": kept_tok, "whole_tokens": whole_tok,
+                         "kept_fraction": round(frac, 3)}
+                if adjacent:
+                    entry["threshold_adjacent"] = True
+                ref["symbols"] = []
+                log.append(entry)
+                continue
+            errs = lint_slice(src, rendered, keep)
+            if errs:
+                ref["symbols"] = []
+                log.append({**whole, "trigger": "lint-failure", "errors": errs})
+                continue
+            ref["symbols"] = sorted(keep)   # final keep-set: selected ∪ closure
+            entry = {"action": "slice", "trigger": None,
+                     "node": sg["id"], "file": rel,
+                     "selected": sorted(selected), "kept": sorted(keep),
+                     "kept_tokens": kept_tok, "whole_tokens": whole_tok,
+                     "kept_fraction": round(frac, 3)}
+            if adjacent:
+                entry["threshold_adjacent"] = True
+            log.append(entry)
+    return tree, log
