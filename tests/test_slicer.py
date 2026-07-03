@@ -383,3 +383,20 @@ def test_render_docstring_only_body_left_intact():
     out = render_slice(src, set())
     ast.parse(out)
     assert '"""only doc."""' in out
+
+
+from agenty.slicer import lint_slice
+
+
+def test_lint_passes_a_good_render():
+    keep = {"kept", "C.m_kept"}
+    out = render_slice(RENDER_SRC, keep)
+    assert lint_slice(RENDER_SRC, out, keep) == []
+
+
+def test_lint_catches_unparseable_and_missing_kept_body_and_lost_imports():
+    keep = {"kept"}
+    good = render_slice(RENDER_SRC, keep)
+    assert lint_slice(RENDER_SRC, "def broken(:", keep) != []
+    assert lint_slice(RENDER_SRC, good.replace("return x + 1", ""), keep) != []
+    assert lint_slice(RENDER_SRC, good.replace("import os\n", ""), keep) != []

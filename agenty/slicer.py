@@ -243,3 +243,42 @@ def render_slice(src: str, keep: set[str]) -> str:
             continue
         out.append(text)
     return SLICE_HEADER + "".join(out)
+
+
+def lint_slice(src: str, rendered: str, keep: set[str]) -> list[str]:
+    """Structural well-formedness check. THE GUARANTEE, PRECISELY: this proves the
+    slice parses and contains what closure selected (kept bodies verbatim,
+    imports/module-level intact). It does NOT and CANNOT prove closure selected
+    everything it should have — completeness is unfalsifiable from inside the
+    slice. The hard floor under that fuzzy part is the elide form itself plus the
+    D1/edit-target whole-file exemptions. Do not tighten this linter expecting it
+    to catch incomplete closure; it can't."""
+    errors: list[str] = []
+    try:
+        ast.parse(rendered)
+    except SyntaxError as e:
+        return [f"parse: {e}"]
+
+    tab = symbol_table(src)
+    for q in keep:
+        sym = tab.get(q)
+        if sym is None or isinstance(sym.node, ast.ClassDef):
+            continue
+        seg = ast.get_source_segment(src, sym.node)
+        if seg and seg not in rendered:
+            errors.append(f"kept-body-missing: {q}")
+
+    src_tree, out_tree = ast.parse(src), ast.parse(rendered)
+
+    def _counts(t):
+        imps = sum(isinstance(n, (ast.Import, ast.ImportFrom)) for n in ast.walk(t))
+        top_assigns = sum(isinstance(n, (ast.Assign, ast.AnnAssign)) for n in t.body)
+        return imps, top_assigns
+
+    si, sa = _counts(src_tree)
+    ri, ra = _counts(out_tree)
+    if ri < si:
+        errors.append(f"imports-lost: {si - ri}")
+    if ra < sa:
+        errors.append(f"module-assigns-lost: {sa - ra}")
+    return errors
