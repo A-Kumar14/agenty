@@ -46,6 +46,12 @@ cost result is reported as fragile regardless of which way it lands. Either way 
 M2 cost number is directional on a single frozen slice sample — same caveat class as
 M1's single plan sample.
 
+The engel_refactor samples additionally log the one load-bearing symbol decision by
+name: whether `build_weekly_insight` (insight_engine.py, 226 lines, zero openai refs
+— the whole margin) was elided, per sample. 5/5 elided kills fragile-case (a)
+empirically; 3/5 quantifies exactly how fragile the flip is. That single symbol's
+behavior is more informative than the task-level token spread.
+
 ## Architecture
 
 New module `agenty/slicer.py`, three stages. New arm label **P2** in `experiment.py`
@@ -155,10 +161,22 @@ overhead (reported separately).
 
 **PASS requires all of:**
 
-1. **Cost (targeted flip; approved fork):** engel_addfeature and engel_refactor reach
-   ≥25% below A (median tokens). No task's P2 median exceeds its M1-P median by >5%
-   (noise allowance). Portfolio Rule A (P2 vs A) is recomputed and *reported*, not
-   gated.
+1. **Cost (targeted flip, amended in review 2026-07-02):** **engel_addfeature** reaches
+   ≥25% below A (median tokens) — the one hard cost gate; the appendix shows its
+   surface (7–9.4K plausible cut vs 6.1K needed) can actually carry it when the
+   mechanism works. **engel_refactor is demoted to reported-directional, not gated:**
+   its own pre-run arithmetic predicts frequent misses for mechanism-irrelevant
+   reasons — the ~1K margin sits inside its ~2.2K run-noise span, and two of three
+   fragile cases collapse the cut entirely. A gate should be hittable by a working
+   mechanism; this one isn't. Its number is reported with the fragile-case analysis,
+   read against pre-registered thresholds: ≥25% below A = flip achieved (upside
+   surprise); 10–25% = partial, diagnostic for constant tuning; <10% cut vs its own
+   baseline = slicing contributed ~nothing on this task (consistent with
+   lever-mismatch: the residual over-scope is file-selection). No-regression clause:
+   a task flags regression only if its P2 median exceeds that task's **worst observed
+   baseline run total** (per-task empirical band — a flat 5% sits inside
+   engel_refactor's own ~6% natural spread and would generate fake regression flags).
+   Portfolio Rule A (P2 vs A) is recomputed and *reported*, not gated.
 2. **Quality hold:** per task, P2's band sits no more than 1 checklist item below
    M1-P's band. Criticals (engel_security item 1, quarry_security item 1) caught 3/3.
    engel_security **item 6 ≥ 2/3** — the liveness-mechanism win must survive slicing.
@@ -167,11 +185,12 @@ overhead (reported separately).
    body-adjacent) slicing is most likely to quietly erode.
 3. **Gate:** behavior_gate green on all refactor cells, with manual-eyeball agreement.
 
-**Partial zone (explicit):** a named task landing between the 10% kill floor and the
-25% pass bar (e.g. 19% below A) is a **partial** — reported as "cut meaningfully,
-missed the target", diagnostic for tuning `SLICE_MIN_FILE_TOKENS` /
+**Partial zone (explicit):** the gated task (engel_addfeature) landing between the
+10% kill floor and the 25% pass bar (e.g. 19% below A) is a **partial** — reported as
+"cut meaningfully, missed the target", diagnostic for tuning `SLICE_MIN_FILE_TOKENS` /
 `SLICE_KEEP_FRACTION` in a follow-up, since those pre-committed guesses materially set
-the cost outcome. It is not a kill and not smoothed into a pass.
+the cost outcome. It is not a kill and not smoothed into a pass. (engel_refactor's
+directional thresholds are in clause 1.)
 
 **Symbol-pass overhead:** reported separately (correct for a mechanism study) but
 kept as a running cumulative tally in the results. The product number nets it against
@@ -227,9 +246,16 @@ thinly.** Fragile cases, named now: (a) the symbol pass keeps `build_weekly_insi
 (cut collapses to ~700 → miss); (b) `SLICE_KEEP_FRACTION` fires on insight_engine →
 whole → miss at 22.9%; (c) the ~1K margin is inside run-to-run output noise (post-fix
 run totals span 35,970–38,197). This is why the slice-freeze protocol samples
-engel_refactor 5× — the flip hinges on essentially one file's slice decision. A miss
-here in the fragile cases is a **lever-mismatch partial** (the residual over-scope is
-file-selection, which M2 deliberately does not touch), not evidence slicing fails.
+engel_refactor 5× and logs the `build_weekly_insight` decision per sample — the flip
+hinges on essentially one file's slice decision. A miss here in the fragile cases is a
+**lever-mismatch partial** (the residual over-scope is file-selection, which M2
+deliberately does not touch), not evidence slicing fails. **This analysis is why the
+task was demoted from the pass gate to reported-directional (measurement clause 1):
+the noise band is wider than the required margin, so even a perfectly working
+mechanism frequently misses 25% on sampling luck.** A further tied hand, noted: the
+deferred skeleton mode is exactly what insight_engine's scope-boundary-check role
+calls for — engel_refactor fights M2 without the mode that would most help it,
+another reason it reports directionally rather than gates.
 
 **engel_addfeature** — A median 50,791; bar ≤ 38,093; baseline 44,234 → **needs
 ≥ ~6,141 median cut.** Surface: routes.py (4,101) appears in all 3 analysis nodes and
