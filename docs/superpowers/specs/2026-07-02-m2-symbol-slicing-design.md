@@ -28,6 +28,24 @@ Any cost or quality delta between P2 and M1-P is therefore attributable to granu
 alone. "Slicing integrated into a fresh planner run" is deliberately out of scope —
 first entry in `docs/future/README.md`.
 
+**Baseline pinned (was ambiguous):** the M1-P baseline is the *current* tree_p
+artifacts' measured medians — for the two refactor tasks that is the post-fix re-plan
+(`runs_fix/`: engel_refactor **36,957**, quarry_refactor 87,621), for the other four
+the M1 master table (05-data.md). The pre-fix engel_refactor 41,718 is superseded; the
+current tree_p.json IS the post-fix one.
+
+**Slice-freeze protocol (n=1-on-the-slice risk, named before running):** tree_p2.json
+is generated once per task and executed 3×, mirroring M1 — so the 3 runs measure
+executor variance, not symbol-selection variance, and symbol selection is what drives
+the cost delta. Before freezing: run Stage 1 **3× per task** (5× on engel_refactor,
+the thin-margin task), record per-task total sliced file tokens and per-file kept
+fractions. **Freeze the sample with the median total sliced tokens; the others exist
+to measure spread only** (pre-registered now so the choice can't cherry-pick after
+seeing costs). If the spread on a named task is wide enough to flip its 25% bar, the
+cost result is reported as fragile regardless of which way it lands. Either way the
+M2 cost number is directional on a single frozen slice sample — same caveat class as
+M1's single plan sample.
+
 ## Architecture
 
 New module `agenty/slicer.py`, three stages. New arm label **P2** in `experiment.py`
@@ -58,6 +76,12 @@ cheap and load-bearing. References the AST can't resolve (getattr, dynamic dispa
 degrade gracefully under the elide rendering: the target stays visible as a signature,
 never a hole. Cross-file closure is unnecessary: the file set is frozen from M1, so a
 missing file is an M1-baseline property, not a slicing regression.
+
+**Per-file logging:** every sliced file logs kept-tokens vs whole-tokens (and which
+symbols survived closure). This makes the per-file overhead floor (imports + constants
++ headers + note) visible — the number that decides whether slicing an over-included
+file was worth it vs deselecting it in a later milestone — and lets the pre-run
+arithmetic (appendix) be checked against what actually shipped.
 
 **Whole-file fallback triggers** — each fires deterministically and is logged with
 which trigger and why (same observability bar as D1: prove no silent degradation):
@@ -138,7 +162,22 @@ overhead (reported separately).
 2. **Quality hold:** per task, P2's band sits no more than 1 checklist item below
    M1-P's band. Criticals (engel_security item 1, quarry_security item 1) caught 3/3.
    engel_security **item 6 ≥ 2/3** — the liveness-mechanism win must survive slicing.
+   Reporting language pinned now: item 6 at exactly 2/3 is reported as **"degraded,
+   watch"**, never rounded to "survived" — it is the evidence class (comment-borne,
+   body-adjacent) slicing is most likely to quietly erode.
 3. **Gate:** behavior_gate green on all refactor cells, with manual-eyeball agreement.
+
+**Partial zone (explicit):** a named task landing between the 10% kill floor and the
+25% pass bar (e.g. 19% below A) is a **partial** — reported as "cut meaningfully,
+missed the target", diagnostic for tuning `SLICE_MIN_FILE_TOKENS` /
+`SLICE_KEEP_FRACTION` in a follow-up, since those pre-committed guesses materially set
+the cost outcome. It is not a kill and not smoothed into a pass.
+
+**Symbol-pass overhead:** reported separately (correct for a mechanism study) but
+kept as a running cumulative tally in the results. The product number nets it against
+execution savings, and a future slice-per-run design would pay it every run instead of
+amortizing over 3 — separate accounting must not hide a cost that becomes real in
+production.
 
 **KILL (any one):** an evidentiary task lands >1 item below its M1-P band; a critical
 missed in ≥2/3 runs; a behavior_gate red traceable to slicing; aggregate token cut
@@ -163,8 +202,45 @@ non-evidentiary; n=3 numbers are directional, not proof; partials reported as pa
 - `symbols=[]` ⇒ bundle byte-identical to the M1 path (the confound-isolation
   invariant, as a test).
 
+## Appendix — pre-run arithmetic for the two named tasks (checked 2026-07-02)
+
+The targeted-flip bar was challenged pre-run: does the sliceable surface plausibly
+carry each named task from its current save to 25%-below-A? Checked against the
+on-disk artifacts, not estimated from memory. Char-based estimates (`chars × 0.25`)
+undercount measured file_input_tokens by ~15–20%, so real cuts run slightly larger
+than the figures below — the error direction favors closing.
+
+**engel_refactor** — A median 47,933; bar ≤ 35,950; baseline (post-fix) 36,957 →
+**needs ≥ ~1,007 median cut.** The over-scope is three extra service files in `recon`
+only (`plan`/`risk` are file-identical to hand-B). Surface:
+
+| file (node) | est tok | status |
+|---|---|---|
+| routes.py (recon) | 4,101 | sliceable — goal names the 3 target endpoints; recon is not an edit node; plausible cut 1,500–2,000 |
+| insight_engine.py (recon) | 3,190 | sliceable — 2 functions, the 226-line one has zero openai refs; the stated reason (scope-boundary check) needs near-skeleton depth; plausible cut ≥ 1,900 |
+| sort_engine.py / vector_service.py (recon) | 837 / 882 | below `SLICE_MIN_FILE_TOKENS` → whole, zero cut |
+| routes.py (plan, risk) | 4,101 ×2 | edit-target on refactor → whole, zero cut |
+| config.py (all) | 351 | below floor → whole |
+
+Plausible cut 1,900–3,900 → median ~33,000–35,050 → **26.9–31.1% below A: closes,
+thinly.** Fragile cases, named now: (a) the symbol pass keeps `build_weekly_insight`
+(cut collapses to ~700 → miss); (b) `SLICE_KEEP_FRACTION` fires on insight_engine →
+whole → miss at 22.9%; (c) the ~1K margin is inside run-to-run output noise (post-fix
+run totals span 35,970–38,197). This is why the slice-freeze protocol samples
+engel_refactor 5× — the flip hinges on essentially one file's slice decision. A miss
+here in the fragile cases is a **lever-mismatch partial** (the residual over-scope is
+file-selection, which M2 deliberately does not touch), not evidence slicing fails.
+
+**engel_addfeature** — A median 50,791; bar ≤ 38,093; baseline 44,234 → **needs
+≥ ~6,141 median cut.** Surface: routes.py (4,101) appears in all 3 analysis nodes and
+add-feature has no trigger-4 exemption → ~12.3K sliceable, task touches one endpoint
+area of a many-endpoint file (plausible kept 0.4–0.6 → cut 5–7.4K); plus
+insight_engine in `impact` (~2K cut). models/schemas/config/vector sit below the
+floor. **Plausible cut 7–9.4K: closes with real margin.**
+
 ## Out of scope (recorded in docs/future/README.md)
 
 Fresh-plan integration of slicing; xctx ~3K threshold validation; item-9 severity
-precision; tuning `SLICE_MIN_FILE_TOKENS` / `SLICE_KEEP_FRACTION`; topology
-generation.
+precision; tuning `SLICE_MIN_FILE_TOKENS` / `SLICE_KEEP_FRACTION`; skeleton slice
+mode (`mode: skeleton` — elide ALL bodies for scope-boundary-check files; would add
+~1.2K surface on sub-floor files); topology generation.
