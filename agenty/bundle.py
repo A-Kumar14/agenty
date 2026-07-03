@@ -50,6 +50,10 @@ def assemble_bundle(
 
     code: list[CodeFile] = []
     for ref in node.code_context:
+        # strict read is load-bearing: enforce_slices linted the errors='replace'
+        # text; strict-success text is byte-identical to that, and strict-failure
+        # raises BEFORE rendering (same as the M1 whole-file path). Switching this
+        # to errors='replace' would need the lint-vs-render equivalence re-checked.
         content = (repo_root / ref.path).read_text()
         if ref.symbols:
             # M2: symbols is the FINAL keep-set (selected ∪ closure), computed by
