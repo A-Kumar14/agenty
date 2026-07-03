@@ -97,9 +97,14 @@ def within_file_refs(src: str) -> dict[str, set[str]]:
                   if isinstance(k.value, ast.Name) and k.value.id in top}
             bases_by_class[n.name] = b
 
-    def _resolve_inherited(cls: str, attr: str) -> str | None:
-        """Find attr on the same-file ancestor chain (gate-1 re-review: a
-        self.inherited() call must pull the base body even without super())."""
+    def _resolve_inherited(cls: str, attr: str) -> set[str]:
+        """ALL matches for attr on the same-file ancestor chain (gate-1 re-review:
+        a self.inherited() call must pull the base body even without super()).
+        Accumulate-all, never first-hit: set-ordered bases made first-hit vary
+        with hash randomization, and the wrong diamond pick elides the body the
+        MRO actually executes — under-pull, the forbidden direction. Keeping
+        every candidate is deterministic and moots MRO precision (out of scope)."""
+        hits: set[str] = set()
         work, seen_cls = list(bases_by_class.get(cls, ())), {cls}
         while work:
             anc = work.pop()
@@ -107,9 +112,9 @@ def within_file_refs(src: str) -> dict[str, set[str]]:
                 continue
             seen_cls.add(anc)
             if f"{anc}.{attr}" in tab:
-                return f"{anc}.{attr}"
+                hits.add(f"{anc}.{attr}")
             work.extend(bases_by_class.get(anc, ()))
-        return None
+        return hits
 
     for q, sym in tab.items():
         node = sym.node
@@ -126,9 +131,7 @@ def within_file_refs(src: str) -> dict[str, set[str]]:
                 if f"{cls}.{a}" in tab:
                     out.add(f"{cls}.{a}")
                 else:
-                    hit = _resolve_inherited(cls, a)
-                    if hit:
-                        out.add(hit)
+                    out |= _resolve_inherited(cls, a)
         refs[q] = out
 
     def _value_names(n: ast.Assign | ast.AnnAssign) -> set[str]:

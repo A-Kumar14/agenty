@@ -284,3 +284,32 @@ def entry():
 def test_closure_metaclass_keyword_base_pulled_via_class_edge():
     keep = closure({"entry"}, META_SRC)
     assert {"Meta", "Meta.__call__", "audit"} <= keep
+
+
+DIAMOND_SRC = '''\
+class L:
+    def guard(self):
+        return left_check()
+
+class R:
+    def guard(self):
+        return right_check()
+
+class D(L, R):
+    def run(self):
+        return self.guard()
+
+def left_check():
+    return 1
+
+def right_check():
+    return 2
+'''
+
+
+def test_closure_diamond_inheritance_pulls_all_candidate_bodies():
+    # gate-1 closing: first-hit over set-ordered bases was nondeterministic and
+    # could elide the MRO-executing body (under-pull). Accumulate-all: both
+    # candidates kept, deterministic, MRO question mooted.
+    keep = closure({"D.run"}, DIAMOND_SRC)
+    assert {"L.guard", "R.guard", "left_check", "right_check"} <= keep
