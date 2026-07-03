@@ -296,7 +296,13 @@ def enforce_slices(tree_p: dict, choices: dict[str, list[dict]], repo_root,
     The tree_p FILE SET IS FROZEN — choices can only narrow within it, never add
     or remove files (the confound-isolation invariant). Fallback-to-whole triggers
     fire in spec order; every decision is logged (which trigger, which file, kept
-    vs whole tokens) so the pre-run arithmetic appendix is checkable post-run."""
+    vs whole tokens) so the pre-run arithmetic appendix is checkable post-run.
+
+    Log-audit notes (gate-2): the outcome key is `action` (whole/slice/drop-*),
+    present on every entry — `trigger` is None on slice entries, so don't key on
+    it. `kept_fraction` includes the slice header and elide markers in kept_tokens
+    (can exceed 1.0 on stub-heavy files); it biases toward whole (fail-safe) and
+    is NOT a clean fraction-of-file-kept — don't read it as one."""
     repo_root = Path(repo_root)
     tree = _json.loads(_json.dumps(tree_p))   # deep copy, never mutate input
     log: list[dict] = []
@@ -324,7 +330,7 @@ def enforce_slices(tree_p: dict, choices: dict[str, list[dict]], repo_root,
 
         node_choices = by_node.get(sg["id"], {})
         tree_paths = {f["path"] for f in sg["code_context"]}
-        for extra in set(node_choices) - tree_paths:
+        for extra in sorted(set(node_choices) - tree_paths):
             log.append({"action": "drop-file-not-in-tree",
                         "trigger": "drop-file-not-in-tree",
                         "node": sg["id"], "file": extra})
@@ -370,7 +376,7 @@ def enforce_slices(tree_p: dict, choices: dict[str, list[dict]], repo_root,
                 log.append({**whole, "trigger": "parse-failure"})
                 continue
             selected = set(choice.get("symbols", []))
-            for s in selected - set(tab):
+            for s in sorted(selected - set(tab)):
                 log.append({"action": "drop-hallucinated-symbol",
                             "trigger": "drop-hallucinated-symbol",
                             "node": sg["id"], "file": rel, "symbol": s})
