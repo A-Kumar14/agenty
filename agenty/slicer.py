@@ -382,17 +382,13 @@ def enforce_slices(tree_p: dict, choices: dict[str, list[dict]], repo_root,
             keep = closure(selected, src)
             rendered = render_slice(src, keep)
             kept_tok = _est_tokens(rendered)
-            # Keep-fraction compares symbol counts, not raw token counts, because
-            # render_slice ALWAYS preserves all module-level content (imports,
-            # comments, assigns). In a padded file those lines dominate the byte
-            # count and make kept_tok ≈ whole_tok regardless of selection, which
-            # would spuriously trigger the whole-file fallback on ANY slice attempt.
-            # Symbol-count fraction is the correct measure: if the LLM asked to
-            # keep nearly all symbols, the slice saves nothing and whole-file is
-            # safer. Token fields are still logged (audit trail), but the trigger
-            # decision is based on symbol ratio.
-            n_tab = len(tab)
-            frac = len(keep) / n_tab if n_tab else 1.0
+            # Keep-fraction is the TOKEN ratio kept/whole — the trigger's job is
+            # cost: block slices whose token saving is too small to justify slice
+            # risk. A file dominated by module-level content (always preserved
+            # verbatim) therefore correctly forces whole: slicing it saves ~nothing.
+            # Being a ratio of two same-biased estimates, the chars×0.25 bias
+            # cancels to first order (unlike the size-floor comparison).
+            frac = kept_tok / whole_tok if whole_tok else 1.0
             adjacent = SLICE_KEEP_FRACTION / _EST_BIAS < frac < SLICE_KEEP_FRACTION * _EST_BIAS
             if frac > SLICE_KEEP_FRACTION:
                 entry = {**whole, "trigger": "keep-fraction",

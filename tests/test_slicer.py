@@ -406,10 +406,18 @@ import json
 from agenty.slicer import enforce_slices, SLICE_MIN_FILE_TOKENS
 
 
+def _bulk(n=2000):
+    # bulk must be an ELIDABLE BODY, not module-level padding: the renderer
+    # preserves module-level content verbatim, so module padding makes the token
+    # keep-fraction ~1 and (correctly) forces whole — a fixture padded that way
+    # asserts the wrong outcome for a happy-path slice
+    return "\n\ndef bulk_data():\n" + "    x = 1\n" * n
+
+
 def _mk_repo(tmp_path):
-    (tmp_path / "big.py").write_text(RENDER_SRC + ("\n# pad" * 2000))   # > floor
+    (tmp_path / "big.py").write_text(RENDER_SRC + _bulk())              # > floor
     (tmp_path / "small.py").write_text("X = 1\n")                        # < floor
-    (tmp_path / "chain.py").write_text(CHAIN_SRC + ("\n# pad" * 2000))
+    (tmp_path / "chain.py").write_text(CHAIN_SRC + _bulk())
     return tmp_path
 
 
