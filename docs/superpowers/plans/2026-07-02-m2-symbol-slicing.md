@@ -130,6 +130,13 @@ SLICE_MIN_FILE_TOKENS = 1500   # spec trigger 1 — guess, validate at M2
 SLICE_KEEP_FRACTION = 0.7      # spec trigger 2 — guess, validate at M2
 _TOKENS_PER_CHAR = 0.25        # same estimate the planner uses
 
+# EXACT markers planner.py generates for D1 usage-context files — code constants,
+# never prose. Matching prose ("usage context" as free text) both false-positives
+# on LLM-written reasons (the frozen engel_security tree has seven reasons
+# containing 'usage') and false-misses on rephrasings. A test pins these against
+# planner source.
+D1_MARKERS = ("(D1 widen)", "(D1 cross-context)")
+
 ELIDE_MARK = "...  # [body elided — code exists and runs]"
 SLICE_HEADER = (
     "# [SLICED FILE — unselected function bodies are elided to `...`. Elided code\n"
@@ -702,11 +709,55 @@ def test_trigger4_refactor_edit_target_forces_whole(tmp_path):
     assert not any(e.get("trigger") == "refactor-edit-target" for e in log2)
 
 
-def test_trigger5_d1_usage_context_reason_forces_whole(tmp_path):
+def test_trigger5_matches_exact_d1_markers_only(tmp_path):
     repo = _mk_repo(tmp_path)
-    tree = _tree(reason_big="usage context of x.py (D1 widen)")
+    for marker_reason in ("usage context of x.py (D1 widen)",
+                          "usage context (D1 cross-context)"):
+        _, log = enforce_slices(_tree(reason_big=marker_reason), _choices(),
+                                repo, "security")
+        assert any(e["trigger"] == "d1-usage-context" for e in log), marker_reason
+
+
+def test_trigger5_no_false_positive_on_usage_prose(tmp_path):
+    # real phrasing from the frozen engel_security tree — LLM prose containing
+    # 'usage' must NOT force whole-file (a prose match silently kills the slice)
+    repo = _mk_repo(tmp_path)
+    tree = _tree(reason_big="shows credential usage and request construction")
     _, log = enforce_slices(tree, _choices(), repo, "security")
-    assert any(e["trigger"] == "d1-usage-context" for e in log)
+    assert not any(e.get("trigger") == "d1-usage-context" for e in log)
+    assert any(e["action"] == "slice" for e in log)
+
+
+def test_trigger5_markers_match_what_planner_actually_generates():
+    # pins the cross-module coupling: if planner.py ever rephrases its generated
+    # D1 reasons, this fails at build time instead of silently reopening the
+    # engel_security false-alarm mechanism at grading time. The markers are
+    # code-generated constants (planner.py d1-widen / d1-cross-context branches),
+    # not prose — that's what makes exact matching sound.
+    import inspect
+    from agenty import planner as planner_mod
+    from agenty.slicer import D1_MARKERS
+    src = inspect.getsource(planner_mod)
+    for m in D1_MARKERS:
+        assert m in src, f"planner no longer generates marker {m!r}"
+
+
+def test_xctx_nodes_are_never_sliced(tmp_path):
+    repo = _mk_repo(tmp_path)
+    tree = _tree()
+    tree["subgoals"].insert(1, {
+        "id": "xctx_dead", "description": "judge with usage", "depends_on": ["n1"],
+        "agent_type": "sonnet",
+        "code_context": [{"path": "big.py", "symbols": [],
+                          "reason": "definition site"}],
+        "constraints": []})
+    choices = _choices()
+    choices["xctx_dead"] = [{"path": "big.py", "mode": "slice", "symbols": ["kept"],
+                             "edit_target": False, "reason": "r"}]
+    tree2, log = enforce_slices(tree, choices, repo, "security")
+    x = next(s for s in tree2["subgoals"] if s["id"] == "xctx_dead")
+    assert x["code_context"][0]["symbols"] == []
+    assert any(e["trigger"] == "xctx-node" for e in log)
 
 
 def test_trigger2_keep_fraction_forces_whole(tmp_path):
@@ -783,7 +834,26 @@ def enforce_slices(tree_p: dict, choices: dict[str, list[dict]], repo_root,
     log: list[dict] = []
     by_node = {c_id: {f["path"]: f for f in files} for c_id, files in choices.items()}
 
+    # Token-estimate bias, named: chars×0.25 undercounts real tokens by ~15–20%
+    # (spec appendix). The size-floor comparison inherits the bias fail-safe
+    # (undercount -> forced whole -> over-inclusion, never a corrupted slice).
+    # The keep-fraction is a RATIO of two same-biased estimates, so the bias
+    # cancels to first order. Decisions inside the ±20% band around either
+    # threshold are flagged threshold_adjacent so a slice/whole flip there reads
+    # as estimate-sensitive, not as clean deterministic ground truth.
+    _EST_BIAS = 1.2
+
     for sg in tree["subgoals"]:
+        if sg["id"].startswith("xctx_"):
+            # D1 cross-context judge nodes hold definition + usage together so
+            # liveness can be judged from BOTH; slicing either side guts the
+            # node's purpose. Deterministic id prefix from planner.py.
+            for ref in sg["code_context"]:
+                ref["symbols"] = []
+                log.append({"action": "whole", "node": sg["id"],
+                            "file": ref["path"], "trigger": "xctx-node"})
+            continue
+
         node_choices = by_node.get(sg["id"], {})
         tree_paths = {f["path"] for f in sg["code_context"]}
         for extra in set(node_choices) - tree_paths:
@@ -800,6 +870,9 @@ def enforce_slices(tree_p: dict, choices: dict[str, list[dict]], repo_root,
                 log.append({**whole, "trigger": "no-choice-default-whole"})
                 continue
             try:
+                # single read: symbol_table, closure, render, lint all operate on
+                # THIS text, so a decode replacement can't produce a line-offset
+                # mismatch between parse and splice
                 src = (repo_root / rel).read_text(errors="replace")
             except OSError:
                 ref["symbols"] = []
@@ -807,15 +880,17 @@ def enforce_slices(tree_p: dict, choices: dict[str, list[dict]], repo_root,
                 continue
             whole_tok = _est_tokens(src)
             if whole_tok < SLICE_MIN_FILE_TOKENS:
+                entry = {**whole, "trigger": "size-floor", "whole_tokens": whole_tok}
+                if whole_tok * _EST_BIAS >= SLICE_MIN_FILE_TOKENS:
+                    entry["threshold_adjacent"] = True
                 ref["symbols"] = []
-                log.append({**whole, "trigger": "size-floor",
-                            "whole_tokens": whole_tok})
+                log.append(entry)
                 continue
             if task_type == "refactor" and choice.get("edit_target"):
                 ref["symbols"] = []
                 log.append({**whole, "trigger": "refactor-edit-target"})
                 continue
-            if "D1" in ref.get("reason", "") or "usage context" in ref.get("reason", ""):
+            if any(m in ref.get("reason", "") for m in D1_MARKERS):
                 ref["symbols"] = []
                 log.append({**whole, "trigger": "d1-usage-context"})
                 continue
@@ -837,10 +912,16 @@ def enforce_slices(tree_p: dict, choices: dict[str, list[dict]], repo_root,
             keep = closure(selected, src)
             rendered = render_slice(src, keep)
             kept_tok = _est_tokens(rendered)
-            if kept_tok / whole_tok > SLICE_KEEP_FRACTION:
+            frac = kept_tok / whole_tok
+            adjacent = SLICE_KEEP_FRACTION / _EST_BIAS < frac < SLICE_KEEP_FRACTION * _EST_BIAS
+            if frac > SLICE_KEEP_FRACTION:
+                entry = {**whole, "trigger": "keep-fraction",
+                         "kept_tokens": kept_tok, "whole_tokens": whole_tok,
+                         "kept_fraction": round(frac, 3)}
+                if adjacent:
+                    entry["threshold_adjacent"] = True
                 ref["symbols"] = []
-                log.append({**whole, "trigger": "keep-fraction",
-                            "kept_tokens": kept_tok, "whole_tokens": whole_tok})
+                log.append(entry)
                 continue
             errs = lint_slice(src, rendered, keep)
             if errs:
@@ -848,16 +929,20 @@ def enforce_slices(tree_p: dict, choices: dict[str, list[dict]], repo_root,
                 log.append({**whole, "trigger": "lint-failure", "errors": errs})
                 continue
             ref["symbols"] = sorted(keep)   # final keep-set: selected ∪ closure
-            log.append({"action": "slice", "node": sg["id"], "file": rel,
-                        "selected": sorted(selected), "kept": sorted(keep),
-                        "kept_tokens": kept_tok, "whole_tokens": whole_tok})
+            entry = {"action": "slice", "node": sg["id"], "file": rel,
+                     "selected": sorted(selected), "kept": sorted(keep),
+                     "kept_tokens": kept_tok, "whole_tokens": whole_tok,
+                     "kept_fraction": round(frac, 3)}
+            if adjacent:
+                entry["threshold_adjacent"] = True
+            log.append(entry)
     return tree, log
 ```
 
 - [ ] **Step 4: Run all slicer tests**
 
 Run: `python3 -m pytest tests/test_slicer.py -v`
-Expected: 25 PASS
+Expected: all PASS (Tasks 1–5 tests)
 
 - [ ] **Step 5: Commit**
 
@@ -1059,22 +1144,40 @@ def _fake_llm_seq(symbol_lists):
     return fake
 
 
-def test_slice_task_freezes_median_sample_and_writes_artifacts(tmp_path):
+def test_slice_task_freezes_median_by_ordering_property(tmp_path):
+    # assert the ORDERING PROPERTY, not a literal index: the frozen sample's
+    # total must be the median of the three totals, whatever closure or a
+    # trigger flip did to the absolute numbers (a literal-index assertion would
+    # encode assumptions about closure output the test doesn't control)
     d = _task_dir(tmp_path)
-    # 3 samples: {a}(smallest render), {a,c}, {a,b,c}(largest) -> median = {a,c}
     fake = _fake_llm_seq([["a"], ["a", "c"], ["a", "b", "c"]])
     out = slice_task(str(d), samples=3, llm=fake)
-    tree2 = json.loads((d / "tree_p2.json").read_text())
-    kept = set(tree2["subgoals"][0]["code_context"][0]["symbols"])
-    assert kept == {"a", "b", "c"} or kept == {"a", "c", "b"} or "c" in kept
-    # 'a' pulls 'b' via closure in every sample; median-by-total picks the middle
     log = json.loads((d / "slicer_log.json").read_text())
-    assert len(log["samples"]) == 3
+    totals = [s["total_sliced_tokens"] for s in log["samples"]]
+    assert out["total_sliced_tokens"] == sorted(totals)[1]
     assert log["frozen_sample"] == log["samples"][log["frozen_index"]]["sample"]
     for s in log["samples"]:
         assert "total_sliced_tokens" in s
         assert "kept_by_file" in s          # named-symbol fragility evidence
-    assert out["frozen_index"] == 1
+    tree2 = json.loads((d / "tree_p2.json").read_text())
+    assert tree2["subgoals"][0]["code_context"][0]["path"] == "big.py"
+
+
+def test_slice_task_tie_break_is_lowest_sample_index(tmp_path):
+    # identical samples -> identical totals; the tie must resolve to the lowest
+    # index deterministically, never to sort-order luck
+    d = _task_dir(tmp_path)
+    fake = _fake_llm_seq([["a"], ["a"], ["a"]])
+    out = slice_task(str(d), samples=3, llm=fake)
+    assert out["frozen_index"] == 1   # median position of (total, idx)-sorted
+    log = json.loads((d / "slicer_log.json").read_text())
+    assert "tie-break" in log["protocol"]
+
+
+def test_slice_task_rejects_even_sample_counts(tmp_path):
+    d = _task_dir(tmp_path)
+    with pytest.raises(AssertionError, match="odd"):
+        slice_task(str(d), samples=4, llm=_fake_llm_seq([["a"]] * 4))
 
 
 def test_slice_task_never_reads_keys_or_grades(tmp_path):
@@ -1155,7 +1258,14 @@ Class.method) from it. Rules:
 """
 
 
-def _render_prompt(tree: dict, task_type: str, repo_root: Path) -> str:
+_SKELETON_CAP = 2000
+
+
+def _render_prompt(tree: dict, task_type: str,
+                   repo_root: Path) -> tuple[str, list[dict]]:
+    """Returns (prompt, truncations). A truncated skeleton means the LLM never
+    saw later symbols and can't select them — over-inclusion or a bad slice on
+    that file is then explainable from the log instead of mysterious."""
     parts = [_INSTRUCTIONS, f"## TASK GOAL\n{tree['goal']}",
              f"task_type: {task_type}", "## NODES AND THEIR FIXED FILES"]
     seen: set[str] = set()
@@ -1165,10 +1275,14 @@ def _render_prompt(tree: dict, task_type: str, repo_root: Path) -> str:
             parts.append(f"- {ref['path']} (reason: {ref['reason']})")
             seen.add(ref["path"])
     parts.append("## FILE SKELETONS")
+    truncations: list[dict] = []
     for rel in sorted(seen):
         sk = file_skeleton(repo_root / rel)
-        parts.append(f"### {rel}\n{sk[:2000]}")
-    return "\n".join(parts)
+        if len(sk) > _SKELETON_CAP:
+            truncations.append({"file": rel, "skeleton_chars": len(sk),
+                                "cap": _SKELETON_CAP})
+        parts.append(f"### {rel}\n{sk[:_SKELETON_CAP]}")
+    return "\n".join(parts), truncations
 
 
 def _sample_total(tree2: dict, repo_root: Path) -> int:
@@ -1188,6 +1302,8 @@ def slice_task(task_folder: str, samples: int = 3,
     """Run Stage 1 `samples` times, enforce each, freeze the median-total sample.
     Writes tree_p2.json + slicer_log.json. `llm` is injectable for tests:
     callable(prompt) -> SlicePlan; production default uses llmcall."""
+    assert samples % 2 == 1, \
+        "samples must be odd — the median-freeze protocol is defined on odd counts"
     d = Path(task_folder)
     meta = json.loads((d / "meta.json").read_text())
     tree_p = json.loads((d / "tree_p.json").read_text())
@@ -1202,7 +1318,7 @@ def slice_task(task_folder: str, samples: int = 3,
         def llm(prompt: str) -> SlicePlan:
             return parse_structured(client, prompt, SlicePlan, model, usage=usage)
 
-    prompt = _render_prompt(tree_p, task_type, repo_root)
+    prompt, truncations = _render_prompt(tree_p, task_type, repo_root)
     results = []
     for i in range(samples):
         plan = llm(prompt)
@@ -1215,14 +1331,20 @@ def slice_task(task_folder: str, samples: int = 3,
         results.append({"sample": i, "total_sliced_tokens": _sample_total(tree2, repo_root),
                         "kept_by_file": kept_by_file, "tree": tree2, "log": log})
 
-    order = sorted(range(samples), key=lambda i: results[i]["total_sliced_tokens"])
-    frozen_index = order[samples // 2]     # median by total; samples must be odd
+    # deterministic tie-break: equal totals resolve by lowest sample index —
+    # likely in practice (stable pass + size-floor fallbacks give identical
+    # totals), and the frozen choice must never look like sort-order luck
+    order = sorted(range(samples),
+                   key=lambda i: (results[i]["total_sliced_tokens"], i))
+    frozen_index = order[samples // 2]     # median position; samples asserted odd
     frozen = results[frozen_index]
 
     (d / "tree_p2.json").write_text(json.dumps(frozen["tree"], indent=2))
     (d / "slicer_log.json").write_text(json.dumps({
         "task": d.name,
-        "protocol": "median-of-odd-samples by total_sliced_tokens (pre-registered)",
+        "protocol": ("median-of-odd-samples by (total_sliced_tokens, sample_index); "
+                     "tie-break = lowest index (pre-registered)"),
+        "skeleton_truncations": truncations,
         "samples": [{k: s[k] for k in ("sample", "total_sliced_tokens", "kept_by_file")}
                     for s in results],
         "frozen_index": frozen_index,
@@ -1242,7 +1364,7 @@ def slice_task(task_folder: str, samples: int = 3,
 - [ ] **Step 4: Run tests**
 
 Run: `python3 -m pytest tests/test_slicepass.py -v`
-Expected: 2 PASS
+Expected: 5 PASS
 
 - [ ] **Step 5: Commit**
 
@@ -1293,12 +1415,40 @@ EOF
 ```
 Expected: log shows `slice` action for insight_engine with kept/whole tokens; `build_weekly_insight` signature present; kept fraction well under 0.7. **This validates the appendix arithmetic's good case against the real file before any spend.** If keep-fraction unexpectedly trips whole here, stop and revisit the appendix before running the milestone — that's fragile-case (b) firing at build time, which is exactly when we want to see it.
 
-- [ ] **Step 3: Confirm zero M1 behavioral change**
+- [ ] **Step 3: D1 marker audit over the six frozen trees**
+
+Run:
+```bash
+python3 - <<'EOF'
+import json, glob
+from agenty.slicer import D1_MARKERS
+
+partial = []
+for t in sorted(glob.glob("tasks/*/tree_p.json")):
+    for sg in json.load(open(t))["subgoals"]:
+        for f in sg["code_context"]:
+            r = f["reason"]
+            exact = any(m in r for m in D1_MARKERS)
+            fuzzy = "D1" in r or "usage context" in r or "usage-context" in r
+            if fuzzy and not exact:
+                partial.append((t, sg["id"], f["path"], r[:90]))
+            if exact:
+                print("D1 file:", t, sg["id"], f["path"])
+assert not partial, f"phrasing mismatch — trigger 5 would miss: {partial}"
+print("audit clean (known state 2026-07-02: zero D1 files in the frozen trees; "
+      "seven 'usage' prose reasons correctly ignored)")
+EOF
+```
+Expected: `audit clean`. This catches a marker/phrasing mismatch at build time
+instead of at grading time — the failure direction is the engel_security
+false-alarm reopening, the one thing trigger 5 exists to prevent.
+
+- [ ] **Step 4: Confirm zero M1 behavioral change**
 
 Run: `python3 -m pytest tests/test_bundle.py tests/test_planner.py tests/test_experiment.py tests/test_behavior_gate.py -q`
 Expected: all pass — M1 paths untouched (`symbols=[]` byte-identical test is the pin).
 
-- [ ] **Step 4: Commit any stragglers + report**
+- [ ] **Step 5: Commit any stragglers + report**
 
 ```bash
 git status --short   # should be clean of source changes
