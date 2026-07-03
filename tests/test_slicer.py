@@ -220,3 +220,67 @@ def test_assign_edges_read_value_side_only_not_targets():
     )
     keep = closure({"user"}, src)
     assert "config" not in keep
+
+
+SELF_INHERIT_SRC = '''\
+class Base:
+    def guard(self):
+        return check()          # load-bearing body
+
+class Sub(Base):
+    def run(self):
+        return self.guard()     # guard defined ONLY on Base
+
+def check():
+    return 1
+'''
+
+
+def test_closure_self_call_to_inherited_method_pulls_base_body():
+    # gate-1 re-review: same silent-body-loss class as super(), via self.attr
+    keep = closure({"Sub.run"}, SELF_INHERIT_SRC)
+    assert {"Base.guard", "check"} <= keep
+
+
+GRANDPARENT_SRC = '''\
+class A:
+    def guard(self):
+        return deep_check()
+
+class B(A):
+    pass
+
+class C(B):
+    def run(self):
+        return self.guard()
+
+def deep_check():
+    return 1
+'''
+
+
+def test_closure_self_inherited_resolves_across_two_levels():
+    keep = closure({"C.run"}, GRANDPARENT_SRC)
+    assert {"A.guard", "deep_check"} <= keep
+
+
+META_SRC = '''\
+class Meta(type):
+    def __call__(cls, *a):
+        audit(cls)
+        return super().__call__(*a)
+
+class C(metaclass=Meta):
+    pass
+
+def audit(x):
+    return x
+
+def entry():
+    return C()
+'''
+
+
+def test_closure_metaclass_keyword_base_pulled_via_class_edge():
+    keep = closure({"entry"}, META_SRC)
+    assert {"Meta", "Meta.__call__", "audit"} <= keep

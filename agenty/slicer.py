@@ -85,6 +85,32 @@ def within_file_refs(src: str) -> dict[str, set[str]]:
     refs: dict[str, set[str]] = {q: set() for q in tab}
     refs["<module-assigns>"] = set()
 
+    # same-file inheritance map, precomputed so the per-symbol loop can resolve
+    # self.attr against ancestors. Bare-Name positional bases plus bare-Name
+    # keyword values (metaclass=Meta) — attribute bases (module.Cls) stay
+    # unresolved by design and degrade to signature-visible.
+    bases_by_class: dict[str, set[str]] = {}
+    for n in tree.body:
+        if isinstance(n, ast.ClassDef):
+            b = {x.id for x in n.bases if isinstance(x, ast.Name) and x.id in top}
+            b |= {k.value.id for k in n.keywords
+                  if isinstance(k.value, ast.Name) and k.value.id in top}
+            bases_by_class[n.name] = b
+
+    def _resolve_inherited(cls: str, attr: str) -> str | None:
+        """Find attr on the same-file ancestor chain (gate-1 re-review: a
+        self.inherited() call must pull the base body even without super())."""
+        work, seen_cls = list(bases_by_class.get(cls, ())), {cls}
+        while work:
+            anc = work.pop()
+            if anc in seen_cls:
+                continue
+            seen_cls.add(anc)
+            if f"{anc}.{attr}" in tab:
+                return f"{anc}.{attr}"
+            work.extend(bases_by_class.get(anc, ()))
+        return None
+
     for q, sym in tab.items():
         node = sym.node
         if isinstance(node, ast.ClassDef):
@@ -94,9 +120,15 @@ def within_file_refs(src: str) -> dict[str, set[str]]:
             d, _ = _names_in(dec)
             names |= d
         out = {n for n in names if n in top and n != q}
-        if "." in q:  # method: self.attr -> sibling method of the same class
+        if "." in q:  # method: self.attr -> own class first, then ancestors
             cls = q.split(".")[0]
-            out |= {f"{cls}.{a}" for a in self_attrs if f"{cls}.{a}" in tab}
+            for a in self_attrs:
+                if f"{cls}.{a}" in tab:
+                    out.add(f"{cls}.{a}")
+                else:
+                    hit = _resolve_inherited(cls, a)
+                    if hit:
+                        out.add(hit)
         refs[q] = out
 
     def _value_names(n: ast.Assign | ast.AnnAssign) -> set[str]:
@@ -116,7 +148,7 @@ def within_file_refs(src: str) -> dict[str, set[str]]:
             # Name bases resolve; attribute bases (module.Cls) stay unresolved by
             # design and degrade to signature-visible. MRO precision (which base
             # actually wins) is explicitly out of scope — over-pull accepted.
-            bases = {b.id for b in n.bases if isinstance(b, ast.Name) and b.id in top}
+            bases = bases_by_class[n.name]
             refs[n.name] |= bases
             for m in n.body:
                 if isinstance(m, _FUNC):
