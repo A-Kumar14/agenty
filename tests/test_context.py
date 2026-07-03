@@ -78,3 +78,28 @@ def test_dump_without_authored_a_set_hard_fails(tmp_path):
     inp = _Inputs(_tree(), _repo(tmp_path), arm_a_files=None)
     with pytest.raises(ContextError):
         build_context(_tree().subgoals[1], {}, inp, arm="A")
+
+
+def test_build_context_arm_p2_dispatches_to_bundle(tmp_path):
+    # final-review BLOCKER: P2 must reach assemble_bundle like B/P (only the tree
+    # differs) — the dispatch gap made every P2 node fail as 'unknown arm'
+    from agenty.context import build_context
+    from agenty.models import FileRef, Subgoal
+
+    (tmp_path / "f.py").write_text(
+        "def keep_me(x):\n    return x + 1\n\n"
+        "def drop_me(y):\n    body = y * 2\n    return body\n")
+    node = Subgoal(id="n", description="d", depends_on=[], agent_type="sonnet",
+                   code_context=[FileRef(path="f.py", symbols=["keep_me"],
+                                         reason="r")],
+                   constraints=[])
+
+    class _Inp:
+        repo_root = str(tmp_path)
+
+        class tree:
+            edges = []
+
+    bundle = build_context(node, {}, _Inp, arm="P2")
+    assert "return x + 1" in bundle.code_context[0].content
+    assert "body = y * 2" not in bundle.code_context[0].content   # sliced en route
