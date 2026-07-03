@@ -313,3 +313,73 @@ def test_closure_diamond_inheritance_pulls_all_candidate_bodies():
     # candidates kept, deterministic, MRO question mooted.
     keep = closure({"D.run"}, DIAMOND_SRC)
     assert {"L.guard", "R.guard", "left_check", "right_check"} <= keep
+
+
+from agenty.slicer import render_slice, ELIDE_MARK, SLICE_HEADER
+
+RENDER_SRC = '''\
+"""Module doc."""
+import os
+
+# Auth disabled — kept on disk (comment-borne evidence, must survive)
+API_MODE = "dev"
+
+@app.get("/keep")
+def kept(x):
+    # inline comment inside kept body must survive verbatim
+    return x + 1
+
+def elided(y):
+    """Docstring stays."""
+    secret = y * 2
+    return secret
+
+class C:
+    attr = 1
+    def m_kept(self):
+        return 1
+    def m_elided(self):
+        return 2
+'''
+
+
+def test_render_parses_and_elides_only_unselected_bodies():
+    out = render_slice(RENDER_SRC, {"kept", "C.m_kept"})
+    ast.parse(out)                                   # linter precondition
+    assert "return x + 1" in out                     # kept body verbatim
+    assert "# inline comment inside kept body" in out
+    assert "secret = y * 2" not in out               # elided body gone
+    assert ELIDE_MARK in out
+    assert "def m_kept" in out and "return 1" in out
+    assert "return 2" not in out
+
+
+def test_render_keeps_signatures_decorators_docstrings_module_level():
+    out = render_slice(RENDER_SRC, {"kept"})
+    assert 'def elided(y):' in out                   # signature visible
+    assert '"""Docstring stays."""' in out
+    assert '@app.get("/keep")' in out                # decorator verbatim
+    assert "# Auth disabled — kept on disk" in out   # module-level comment
+    assert 'API_MODE = "dev"' in out
+    assert "class C:" in out and "attr = 1" in out
+
+
+def test_render_header_note_present_and_file_still_parses():
+    out = render_slice(RENDER_SRC, {"kept"})
+    assert out.startswith(SLICE_HEADER)
+    ast.parse(out)
+
+
+def test_render_dynamic_dispatch_target_signature_visible():
+    # second half of the designed degradation: closure didn't pull impl_a,
+    # but the render still SHOWS it exists (signature, not hole)
+    out = render_slice(CHAIN_SRC, closure({"dyn"}, CHAIN_SRC))
+    assert "def impl_a(x):" in out
+    assert ELIDE_MARK in out
+
+
+def test_render_docstring_only_body_left_intact():
+    src = 'def d():\n    """only doc."""\n'
+    out = render_slice(src, set())
+    ast.parse(out)
+    assert '"""only doc."""' in out

@@ -196,3 +196,50 @@ def closure(selected: set[str], src: str) -> set[str]:
             seen.add(q.split(".")[0])
     seen.discard("<module-assigns>")
     return {q for q in seen if q in tab}
+
+
+def _body_span(node) -> tuple[int, int, int] | None:
+    """(first_line, last_line, col) of the elidable body statements — everything
+    after a leading docstring. None when there is nothing to elide."""
+    body = node.body
+    i = 0
+    if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant) \
+            and isinstance(body[0].value.value, str):
+        i = 1
+    if i >= len(body):
+        return None
+    return body[i].lineno, body[-1].end_lineno, body[i].col_offset
+
+
+def render_slice(src: str, keep: set[str]) -> str:
+    """Whole file, unselected function/method bodies elided by TEXT SPLICING over
+    AST line ranges — never ast.unparse (unparse drops comments; comment-borne
+    evidence like 'Auth disabled — kept on disk' is the class M2 cannot lose).
+    Kept code is verbatim source. Always prepends SLICE_HEADER. Symbol spans start
+    at `def`, so decorator lines sit outside every elide span and survive; a
+    shadowed duplicate `def` has no span and stays whole (safe over-inclusion)."""
+    tab = symbol_table(src)
+    spans: list[tuple[int, int, int]] = []
+    for q, sym in tab.items():
+        if q in keep or isinstance(sym.node, ast.ClassDef):
+            continue  # classes elide via their methods, never as a block
+        if "." in q and q.split(".")[0] in keep:
+            continue  # whole class selected
+        span = _body_span(sym.node)
+        if span:
+            spans.append(span)
+
+    lines = src.splitlines(keepends=True)
+    out: list[str] = []
+    skip_until = 0
+    span_by_start = {s[0]: s for s in sorted(spans)}
+    for ln, text in enumerate(lines, start=1):
+        if ln < skip_until:
+            continue
+        if ln in span_by_start:
+            start, end, col = span_by_start[ln]
+            out.append(" " * col + ELIDE_MARK + "\n")
+            skip_until = end + 1
+            continue
+        out.append(text)
+    return SLICE_HEADER + "".join(out)
