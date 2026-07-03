@@ -40,3 +40,11 @@ def test_run_cell_persists_and_is_detected_done(tmp_path):
     data = json.loads((runs / "engel_security" / "A" / "run1.json").read_text())
     assert data["nodes"][0]["output"]["summary"] == "srecon"
     assert data["nodes"][0]["file_input_tokens"] == len("X=1\n".split())
+
+
+def test_tree_name_mapping():
+    from agenty.experiment import _tree_name
+    assert _tree_name("A") == "tree.json"
+    assert _tree_name("B") == "tree.json"
+    assert _tree_name("P") == "tree_p.json"
+    assert _tree_name("P2") == "tree_p2.json"
