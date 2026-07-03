@@ -111,3 +111,36 @@ def test_select_unknown_field_raises_bundleerror():
     out = NodeOutput(findings=[], summary="s")
     with pytest.raises(BundleError):
         _select_field("recon", out, "nope")
+
+
+from agenty.slicer import ELIDE_MARK, SLICE_HEADER
+
+SLICEABLE = (
+    "import os\n\ndef keep_me(x):\n    return x + 1\n\n"
+    "def drop_me(y):\n    body = y * 2\n    return body\n"
+)
+
+
+def test_symbols_empty_is_byte_identical_to_whole_file(tmp_path):
+    # THE confound-isolation invariant: symbols=[] must reproduce the M1 bundle
+    # exactly, so any P2-vs-M1 delta is attributable to granularity alone
+    (tmp_path / "f.py").write_text(SLICEABLE)
+    node = Subgoal(id="n", description="d", depends_on=[], agent_type="sonnet",
+                   code_context=[FileRef(path="f.py", reason="r")], constraints=[])
+    bundle = assemble_bundle(node, {}, [], repo_root=tmp_path)
+    assert bundle.code_context[0].content == SLICEABLE
+
+
+def test_symbols_nonempty_renders_elided_slice(tmp_path):
+    (tmp_path / "f.py").write_text(SLICEABLE)
+    node = Subgoal(id="n", description="d", depends_on=[], agent_type="sonnet",
+                   code_context=[FileRef(path="f.py", symbols=["keep_me"],
+                                         reason="r")],
+                   constraints=[])
+    bundle = assemble_bundle(node, {}, [], repo_root=tmp_path)
+    content = bundle.code_context[0].content
+    assert content.startswith(SLICE_HEADER)
+    assert "return x + 1" in content
+    assert "body = y * 2" not in content
+    assert ELIDE_MARK in content
+    assert "def drop_me(y):" in content              # signature visible, not a hole

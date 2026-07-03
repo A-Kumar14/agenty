@@ -50,8 +50,13 @@ def assemble_bundle(
 
     code: list[CodeFile] = []
     for ref in node.code_context:
-        # Whole-file read for the slice; symbol-level slicing deferred.
         content = (repo_root / ref.path).read_text()
+        if ref.symbols:
+            # M2: symbols is the FINAL keep-set (selected ∪ closure), computed by
+            # enforce_slices; render deterministically from it. Empty = whole file,
+            # byte-identical to the M1 path.
+            from agenty.slicer import render_slice
+            content = render_slice(content, set(ref.symbols))
         code.append(CodeFile(path=ref.path, reason=ref.reason, content=content))
 
     return ContextBundle(
