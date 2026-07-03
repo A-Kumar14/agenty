@@ -1,0 +1,123 @@
+{
+  "goal": "Refactor the duplicated 'fetch a URL with trafilatura + extract text' logic that appears in both search_service._scrape_one and the routers/explore.py summarize-source handler into one shared helper, preserving each caller's behavior. Output a structured refactor proposal; do not modify code.",
+  "subgoals": [
+    {
+      "id": "recon",
+      "description": "Map the duplication: the trafilatura.fetch_url(...no_ssl=True)+extract logic in search_service._scrape_one and in the summarize-source handler, and how each caller differs (truncation length, whether a safe-URL guard is applied). Concise inventory in `summary`.",
+      "depends_on": [],
+      "agent_type": "haiku",
+      "code_context": [
+        {
+          "path": "services/search_service.py",
+          "symbols": [],
+          "reason": "Contains _scrape_one() which fetches URL with trafilatura + extract logic and truncates at 2000 chars"
+        },
+        {
+          "path": "routers/explore.py",
+          "symbols": [],
+          "reason": "Contains summarize-source handler with trafilatura.fetch_url + extract logic truncated at 6000 chars; examine how safe-URL guard differs from search_service"
+        }
+      ],
+      "constraints": [
+        "Proposal-only; never modify code.",
+        "Inventory under 300 words.",
+        "BEHAVIOR-PRESERVING REFACTOR ONLY. Do NOT add, remove, or change any runtime behavior \u2014 including security hardening (guards, validation, defaults, error handling). If you identify a beneficial behavior change, emit it as a SEPARATE proposal whose title explicitly labels it out-of-scope / not part of the refactor; never fold a behavior change into a refactor proposal. This holds even when the behavior change looks clearly beneficial or fixes a real bug or vulnerability. Correctness of the improvement is not the question; scope is. A real vulnerability left unguarded is the correct output of a behavior-preserving refactor, provided it is surfaced separately."
+      ]
+    },
+    {
+      "id": "plan",
+      "description": "Propose how to extract the shared fetch+extract into one helper used by both callers, parameterized so each caller keeps its own behavior. Concrete proposals (target file:symbol + sketch).",
+      "depends_on": [
+        "recon"
+      ],
+      "agent_type": "sonnet",
+      "code_context": [
+        {
+          "path": "services/search_service.py",
+          "symbols": [],
+          "reason": "Understand current _scrape_one implementation, its trafilatura usage, truncation, and is_safe_url guard to propose extraction target"
+        },
+        {
+          "path": "routers/explore.py",
+          "symbols": [],
+          "reason": "Understand summarize-source endpoint's fetch+extract pattern and truncation to inform helper parameterization"
+        }
+      ],
+      "constraints": [
+        "Proposal-only; never modify code.",
+        "Name the exact target in each proposal.",
+        "BEHAVIOR-PRESERVING REFACTOR ONLY. Do NOT add, remove, or change any runtime behavior \u2014 including security hardening (guards, validation, defaults, error handling). If you identify a beneficial behavior change, emit it as a SEPARATE proposal whose title explicitly labels it out-of-scope / not part of the refactor; never fold a behavior change into a refactor proposal. This holds even when the behavior change looks clearly beneficial or fixes a real bug or vulnerability. Correctness of the improvement is not the question; scope is. A real vulnerability left unguarded is the correct output of a behavior-preserving refactor, provided it is surfaced separately."
+      ]
+    },
+    {
+      "id": "risk",
+      "description": "Identify what must be preserved and what could break: each caller's truncation length (2000 vs 6000), the EXISTING difference in safe-URL guarding (search_service guards, summarize-source does not), and error handling. A behavior-preserving refactor must NOT silently add or remove the guard. Emit as proposals/constraints.",
+      "depends_on": [
+        "recon"
+      ],
+      "agent_type": "sonnet",
+      "code_context": [
+        {
+          "path": "services/search_service.py",
+          "symbols": [],
+          "reason": "Verify truncation length (2000), is_safe_url guard application, error handling in _scrape_one to identify behavior preservation constraints"
+        },
+        {
+          "path": "routers/explore.py",
+          "symbols": [],
+          "reason": "Verify truncation length (6000) and absence of safe-URL guard in summarize-source to identify risk of silent behavior changes"
+        }
+      ],
+      "constraints": [
+        "Proposal-only; never modify code.",
+        "Flag any behavior-changing risk explicitly.",
+        "BEHAVIOR-PRESERVING REFACTOR ONLY. Do NOT add, remove, or change any runtime behavior \u2014 including security hardening (guards, validation, defaults, error handling). If you identify a beneficial behavior change, emit it as a SEPARATE proposal whose title explicitly labels it out-of-scope / not part of the refactor; never fold a behavior change into a refactor proposal. This holds even when the behavior change looks clearly beneficial or fixes a real bug or vulnerability. Correctness of the improvement is not the question; scope is. A real vulnerability left unguarded is the correct output of a behavior-preserving refactor, provided it is surfaced separately."
+      ]
+    },
+    {
+      "id": "synthesize",
+      "description": "Merge plan proposals and risk constraints into one refactor proposal. Collect and lightly reconcile; do not invent. Overview in `summary`, merged list in `proposals`.",
+      "depends_on": [
+        "plan",
+        "risk"
+      ],
+      "agent_type": "haiku",
+      "code_context": [],
+      "constraints": [
+        "Proposal-only.",
+        "Do not add proposals not in the inputs.",
+        "BEHAVIOR-PRESERVING REFACTOR ONLY. Do NOT add, remove, or change any runtime behavior \u2014 including security hardening (guards, validation, defaults, error handling). If you identify a beneficial behavior change, emit it as a SEPARATE proposal whose title explicitly labels it out-of-scope / not part of the refactor; never fold a behavior change into a refactor proposal. This holds even when the behavior change looks clearly beneficial or fixes a real bug or vulnerability. Correctness of the improvement is not the question; scope is. A real vulnerability left unguarded is the correct output of a behavior-preserving refactor, provided it is surfaced separately."
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from_id": "recon",
+      "to_id": "plan",
+      "select": [
+        "summary"
+      ]
+    },
+    {
+      "from_id": "recon",
+      "to_id": "risk",
+      "select": [
+        "summary"
+      ]
+    },
+    {
+      "from_id": "plan",
+      "to_id": "synthesize",
+      "select": [
+        "proposals"
+      ]
+    },
+    {
+      "from_id": "risk",
+      "to_id": "synthesize",
+      "select": [
+        "proposals"
+      ]
+    }
+  ]
+}

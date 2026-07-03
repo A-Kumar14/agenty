@@ -1,0 +1,30 @@
+{
+  "task": "quarry_security",
+  "planner_usage": {
+    "input_tokens": 41916,
+    "output_tokens": 3370
+  },
+  "decisions": [
+    {
+      "action": "width-warning",
+      "node": "recon",
+      "scope_tokens": 42571,
+      "dump_tokens": 46158,
+      "why": "node scope approaching the dump baseline \u2014 curation degenerating"
+    },
+    {
+      "action": "width-warning",
+      "node": "sec_secrets",
+      "scope_tokens": 35615,
+      "dump_tokens": 46158,
+      "why": "node scope approaching the dump baseline \u2014 curation degenerating"
+    },
+    {
+      "action": "width-warning",
+      "node": "sec_injection",
+      "scope_tokens": 39320,
+      "dump_tokens": 46158,
+      "why": "node scope approaching the dump baseline \u2014 curation degenerating"
+    }
+  ]
+}

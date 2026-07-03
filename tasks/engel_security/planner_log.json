@@ -1,0 +1,30 @@
+{
+  "task": "engel_security",
+  "planner_usage": {
+    "input_tokens": 12807,
+    "output_tokens": 1989
+  },
+  "decisions": [
+    {
+      "action": "width-warning",
+      "node": "recon",
+      "scope_tokens": 12131,
+      "dump_tokens": 15096,
+      "why": "node scope approaching the dump baseline \u2014 curation degenerating"
+    },
+    {
+      "action": "width-warning",
+      "node": "sec_secrets",
+      "scope_tokens": 11744,
+      "dump_tokens": 15096,
+      "why": "node scope approaching the dump baseline \u2014 curation degenerating"
+    },
+    {
+      "action": "width-warning",
+      "node": "sec_injection",
+      "scope_tokens": 11845,
+      "dump_tokens": 15096,
+      "why": "node scope approaching the dump baseline \u2014 curation degenerating"
+    }
+  ]
+}

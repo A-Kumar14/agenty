@@ -1,0 +1,33 @@
+{
+  "task": "quarry_addfeature",
+  "planner_usage": {
+    "input_tokens": 41872,
+    "output_tokens": 3029
+  },
+  "decisions": [
+    {
+      "action": "width-warning",
+      "node": "recon",
+      "scope_tokens": 36450,
+      "dump_tokens": 37748,
+      "why": "node scope approaching the dump baseline \u2014 curation degenerating"
+    },
+    {
+      "action": "d1-orphan-no-usage-context",
+      "node": "impact",
+      "file": "tests/test_ssrf.py"
+    },
+    {
+      "action": "d1-orphan-no-usage-context",
+      "node": "impact",
+      "file": "tests/test_integration.py"
+    },
+    {
+      "action": "width-warning",
+      "node": "impact",
+      "scope_tokens": 37007,
+      "dump_tokens": 37748,
+      "why": "node scope approaching the dump baseline \u2014 curation degenerating"
+    }
+  ]
+}

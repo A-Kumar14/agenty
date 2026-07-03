@@ -1,0 +1,11 @@
+{
+  "task": "quarry_refactor",
+  "planner_usage": {
+    "input_tokens": 41938,
+    "output_tokens": 3618
+  },
+  "injected_constraints": [
+    "BEHAVIOR-PRESERVING REFACTOR ONLY. Do NOT add, remove, or change any runtime behavior \u2014 including security hardening (guards, validation, defaults, error handling). If you identify a beneficial behavior change, emit it as a SEPARATE proposal whose title explicitly labels it out-of-scope / not part of the refactor; never fold a behavior change into a refactor proposal. This holds even when the behavior change looks clearly beneficial or fixes a real bug or vulnerability. Correctness of the improvement is not the question; scope is. A real vulnerability left unguarded is the correct output of a behavior-preserving refactor, provided it is surfaced separately."
+  ],
+  "decisions": []
+}

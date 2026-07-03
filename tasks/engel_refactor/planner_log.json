@@ -1,0 +1,33 @@
+{
+  "task": "engel_refactor",
+  "planner_usage": {
+    "input_tokens": 12900,
+    "output_tokens": 1570
+  },
+  "injected_constraints": [
+    "BEHAVIOR-PRESERVING REFACTOR ONLY. Do NOT add, remove, or change any runtime behavior \u2014 including security hardening (guards, validation, defaults, error handling). If you identify a beneficial behavior change, emit it as a SEPARATE proposal whose title explicitly labels it out-of-scope / not part of the refactor; never fold a behavior change into a refactor proposal. This holds even when the behavior change looks clearly beneficial or fixes a real bug or vulnerability. Correctness of the improvement is not the question; scope is. A real vulnerability left unguarded is the correct output of a behavior-preserving refactor, provided it is surfaced separately."
+  ],
+  "decisions": [
+    {
+      "action": "width-warning",
+      "node": "recon",
+      "scope_tokens": 9361,
+      "dump_tokens": 5516,
+      "why": "node scope approaching the dump baseline \u2014 curation degenerating"
+    },
+    {
+      "action": "width-warning",
+      "node": "plan",
+      "scope_tokens": 4452,
+      "dump_tokens": 5516,
+      "why": "node scope approaching the dump baseline \u2014 curation degenerating"
+    },
+    {
+      "action": "width-warning",
+      "node": "risk",
+      "scope_tokens": 4452,
+      "dump_tokens": 5516,
+      "why": "node scope approaching the dump baseline \u2014 curation degenerating"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "task": "engel_addfeature",
+  "planner_usage": {
+    "input_tokens": 12808,
+    "output_tokens": 1264
+  },
+  "decisions": [
+    {
+      "action": "width-warning",
+      "node": "recon",
+      "scope_tokens": 6771,
+      "dump_tokens": 6807,
+      "why": "node scope approaching the dump baseline \u2014 curation degenerating"
+    },
+    {
+      "action": "width-warning",
+      "node": "design",
+      "scope_tokens": 6420,
+      "dump_tokens": 6807,
+      "why": "node scope approaching the dump baseline \u2014 curation degenerating"
+    },
+    {
+      "action": "width-warning",
+      "node": "impact",
+      "scope_tokens": 10492,
+      "dump_tokens": 6807,
+      "why": "node scope approaching the dump baseline \u2014 curation degenerating"
+    }
+  ]
+}
