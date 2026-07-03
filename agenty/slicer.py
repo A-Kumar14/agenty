@@ -99,10 +99,37 @@ def within_file_refs(src: str) -> dict[str, set[str]]:
             out |= {f"{cls}.{a}" for a in self_attrs if f"{cls}.{a}" in tab}
         refs[q] = out
 
+    def _value_names(n: ast.Assign | ast.AnnAssign) -> set[str]:
+        """Names on the VALUE side only — targets rebind, they don't use, so
+        'config = 5' must not pull a top-level function named config (gate-1)."""
+        if n.value is None:
+            return set()
+        names, _ = _names_in(n.value)
+        return names
+
     for n in tree.body:
         if isinstance(n, (ast.Assign, ast.AnnAssign)):
-            names, _ = _names_in(n)
-            refs["<module-assigns>"] |= {x for x in names if x in top}
+            refs["<module-assigns>"] |= {x for x in _value_names(n) if x in top}
+        elif isinstance(n, ast.ClassDef):
+            # gate-1 BLOCKER: same-file base classes are load-bearing for a kept
+            # subclass — super().m() guard bodies must not elide away. Only bare
+            # Name bases resolve; attribute bases (module.Cls) stay unresolved by
+            # design and degrade to signature-visible. MRO precision (which base
+            # actually wins) is explicitly out of scope — over-pull accepted.
+            bases = {b.id for b in n.bases if isinstance(b, ast.Name) and b.id in top}
+            refs[n.name] |= bases
+            for m in n.body:
+                if isinstance(m, _FUNC):
+                    if "super" in _names_in(m)[0]:
+                        # selecting ONLY this method must still pull the base:
+                        # the structural method->class edge lands in `seen`, not
+                        # `work`, so the class's base edge alone never traverses
+                        refs[f"{n.name}.{m.name}"] |= bases
+                elif isinstance(m, (ast.Assign, ast.AnnAssign)):
+                    # class bodies are always rendered whole, so a function ref
+                    # bound here (validator = _strict_check) is visible in the
+                    # slice — same rationale as module-level assigns (gate-1)
+                    refs["<module-assigns>"] |= {x for x in _value_names(m) if x in top}
     return refs
 
 

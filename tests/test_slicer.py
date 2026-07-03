@@ -145,3 +145,78 @@ def test_dynamic_dispatch_degrades_to_signature_visible_NOT_resolved():
 def test_closure_selecting_class_keeps_all_its_methods():
     keep = closure({"Svc"}, CHAIN_SRC)
     assert {"Svc.top", "Svc.mid", "Svc.deep"} <= keep
+
+
+INHERIT_SRC = '''\
+class BaseAuth:
+    def authorize(self, user):
+        if not user.is_admin:           # load-bearing guard
+            raise PermissionError("denied")
+        return True
+
+class AdminAuth(BaseAuth):
+    def authorize(self, user):
+        return super().authorize(user) and self.extra_check(user)
+
+    def extra_check(self, user):
+        return user.token_valid
+
+def endpoint(user):
+    return AdminAuth().authorize(user)
+'''
+
+
+def test_closure_super_call_pulls_same_file_base_class_bodies():
+    # gate-1 BLOCKER: super().authorize's guard body must not elide away
+    keep = closure({"endpoint"}, INHERIT_SRC)
+    assert {"BaseAuth", "BaseAuth.authorize"} <= keep
+
+
+def test_closure_selecting_subclass_pulls_same_file_base():
+    keep = closure({"AdminAuth"}, INHERIT_SRC)
+    assert "BaseAuth.authorize" in keep
+
+
+def test_closure_selecting_only_the_super_calling_method_pulls_base():
+    keep = closure({"AdminAuth.authorize"}, INHERIT_SRC)
+    assert "BaseAuth.authorize" in keep
+
+
+CLASSBODY_SRC = '''\
+def _strict_check(req):
+    return req.signed and req.fresh
+
+class Middleware:
+    validator = _strict_check
+
+    def process(self, req):
+        if not self.validator(req):
+            raise PermissionError
+        return req
+
+def entry(req):
+    return Middleware().process(req)
+'''
+
+
+def test_closure_class_body_function_ref_assign_pulls_target_body():
+    # gate-1 IMPORTANT: class bodies always render, so 'validator = _strict_check'
+    # visibly points at a body that must therefore be kept
+    keep = closure({"entry"}, CLASSBODY_SRC)
+    assert "_strict_check" in keep
+
+
+def test_assign_edges_read_value_side_only_not_targets():
+    # gate-1 NOTE: 'config = 5' rebinds the name; it must NOT pull a top-level
+    # function that happens to share the target's name
+    src = (
+        "def config():\n"
+        "    return 1\n"
+        "\n"
+        "config = 5\n"
+        "\n"
+        "def user(x):\n"
+        "    return x\n"
+    )
+    keep = closure({"user"}, src)
+    assert "config" not in keep
