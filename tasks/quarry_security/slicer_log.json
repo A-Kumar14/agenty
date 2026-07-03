@@ -1,0 +1,376 @@
+{
+  "task": "quarry_security",
+  "protocol": "median-of-odd-samples by (total_sliced_tokens, sample_index); tie-break = lowest index (pre-registered)",
+  "skeleton_truncations": [
+    {
+      "file": "routers/explore.py",
+      "skeleton_chars": 9336,
+      "cap": 2000
+    },
+    {
+      "file": "schemas.py",
+      "skeleton_chars": 7297,
+      "cap": 2000
+    },
+    {
+      "file": "services/ai_service.py",
+      "skeleton_chars": 4877,
+      "cap": 2000
+    },
+    {
+      "file": "services/citation_service.py",
+      "skeleton_chars": 2132,
+      "cap": 2000
+    },
+    {
+      "file": "services/llm.py",
+      "skeleton_chars": 2171,
+      "cap": 2000
+    },
+    {
+      "file": "services/search_service.py",
+      "skeleton_chars": 2089,
+      "cap": 2000
+    }
+  ],
+  "samples": [
+    {
+      "sample": 0,
+      "total_sliced_tokens": 140830,
+      "kept_by_file": {
+        "recon:main.py": [],
+        "recon:routers/explore.py": [],
+        "recon:routers/auth.py": [],
+        "recon:services/search_service.py": [],
+        "recon:services/ai_service.py": [],
+        "recon:services/llm.py": [],
+        "recon:services/auth_service.py": [],
+        "recon:schemas.py": [],
+        "sec_secrets:services/llm.py": [],
+        "sec_secrets:services/auth_service.py": [],
+        "sec_secrets:routers/explore.py": [],
+        "sec_secrets:services/ai_service.py": [],
+        "sec_secrets:main.py": [],
+        "sec_injection:routers/explore.py": [],
+        "sec_injection:services/search_service.py": [],
+        "sec_injection:schemas.py": [],
+        "sec_injection:services/ai_service.py": [],
+        "sec_injection:services/citation_service.py": [],
+        "sec_authinput:routers/explore.py": [],
+        "sec_authinput:main.py": [],
+        "sec_authinput:schemas.py": [],
+        "sec_authinput:services/auth_service.py": []
+      }
+    },
+    {
+      "sample": 1,
+      "total_sliced_tokens": 140830,
+      "kept_by_file": {
+        "recon:main.py": [],
+        "recon:routers/explore.py": [],
+        "recon:routers/auth.py": [],
+        "recon:services/search_service.py": [],
+        "recon:services/ai_service.py": [],
+        "recon:services/llm.py": [],
+        "recon:services/auth_service.py": [],
+        "recon:schemas.py": [],
+        "sec_secrets:services/llm.py": [],
+        "sec_secrets:services/auth_service.py": [],
+        "sec_secrets:routers/explore.py": [],
+        "sec_secrets:services/ai_service.py": [],
+        "sec_secrets:main.py": [],
+        "sec_injection:routers/explore.py": [],
+        "sec_injection:services/search_service.py": [],
+        "sec_injection:schemas.py": [],
+        "sec_injection:services/ai_service.py": [],
+        "sec_injection:services/citation_service.py": [],
+        "sec_authinput:routers/explore.py": [],
+        "sec_authinput:main.py": [],
+        "sec_authinput:schemas.py": [],
+        "sec_authinput:services/auth_service.py": []
+      }
+    },
+    {
+      "sample": 2,
+      "total_sliced_tokens": 140830,
+      "kept_by_file": {
+        "recon:main.py": [],
+        "recon:routers/explore.py": [],
+        "recon:routers/auth.py": [],
+        "recon:services/search_service.py": [],
+        "recon:services/ai_service.py": [],
+        "recon:services/llm.py": [],
+        "recon:services/auth_service.py": [],
+        "recon:schemas.py": [],
+        "sec_secrets:services/llm.py": [],
+        "sec_secrets:services/auth_service.py": [],
+        "sec_secrets:routers/explore.py": [],
+        "sec_secrets:services/ai_service.py": [],
+        "sec_secrets:main.py": [],
+        "sec_injection:routers/explore.py": [],
+        "sec_injection:services/search_service.py": [],
+        "sec_injection:schemas.py": [],
+        "sec_injection:services/ai_service.py": [],
+        "sec_injection:services/citation_service.py": [],
+        "sec_authinput:routers/explore.py": [],
+        "sec_authinput:main.py": [],
+        "sec_authinput:schemas.py": [],
+        "sec_authinput:services/auth_service.py": []
+      }
+    }
+  ],
+  "frozen_index": 1,
+  "frozen_sample": 1,
+  "spread_tokens": 0,
+  "decisions": [
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "main.py",
+      "trigger": "size-floor",
+      "whole_tokens": 1287,
+      "threshold_adjacent": true
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "routers/explore.py",
+      "trigger": "empty-selection"
+    },
+    {
+      "action": "drop-hallucinated-symbol",
+      "trigger": "drop-hallucinated-symbol",
+      "node": "recon",
+      "file": "routers/auth.py",
+      "symbol": "HTTPBearer"
+    },
+    {
+      "action": "drop-hallucinated-symbol",
+      "trigger": "drop-hallucinated-symbol",
+      "node": "recon",
+      "file": "routers/auth.py",
+      "symbol": "bearer"
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "routers/auth.py",
+      "trigger": "empty-selection"
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "services/search_service.py",
+      "trigger": "empty-selection"
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "services/ai_service.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 12"
+      ]
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "services/llm.py",
+      "trigger": "keep-fraction",
+      "kept_tokens": 1759,
+      "whole_tokens": 1711,
+      "kept_fraction": 1.028
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "services/auth_service.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 2"
+      ]
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "schemas.py",
+      "trigger": "keep-fraction",
+      "kept_tokens": 2769,
+      "whole_tokens": 2775,
+      "kept_fraction": 0.998
+    },
+    {
+      "action": "whole",
+      "node": "sec_secrets",
+      "file": "services/llm.py",
+      "trigger": "empty-selection"
+    },
+    {
+      "action": "whole",
+      "node": "sec_secrets",
+      "file": "services/auth_service.py",
+      "trigger": "empty-selection"
+    },
+    {
+      "action": "whole",
+      "node": "sec_secrets",
+      "file": "routers/explore.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 19"
+      ]
+    },
+    {
+      "action": "drop-hallucinated-symbol",
+      "trigger": "drop-hallucinated-symbol",
+      "node": "sec_secrets",
+      "file": "services/ai_service.py",
+      "symbol": "CONTRADICTION_SYSTEM_PROMPT"
+    },
+    {
+      "action": "drop-hallucinated-symbol",
+      "trigger": "drop-hallucinated-symbol",
+      "node": "sec_secrets",
+      "file": "services/ai_service.py",
+      "symbol": "OUTLINE_SYSTEM_PROMPT"
+    },
+    {
+      "action": "drop-hallucinated-symbol",
+      "trigger": "drop-hallucinated-symbol",
+      "node": "sec_secrets",
+      "file": "services/ai_service.py",
+      "symbol": "RESEARCH_SYSTEM_PROMPT"
+    },
+    {
+      "action": "whole",
+      "node": "sec_secrets",
+      "file": "services/ai_service.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 12"
+      ]
+    },
+    {
+      "action": "whole",
+      "node": "sec_secrets",
+      "file": "main.py",
+      "trigger": "size-floor",
+      "whole_tokens": 1287,
+      "threshold_adjacent": true
+    },
+    {
+      "action": "whole",
+      "node": "sec_injection",
+      "file": "routers/explore.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 19"
+      ]
+    },
+    {
+      "action": "whole",
+      "node": "sec_injection",
+      "file": "services/search_service.py",
+      "trigger": "empty-selection"
+    },
+    {
+      "action": "whole",
+      "node": "sec_injection",
+      "file": "schemas.py",
+      "trigger": "keep-fraction",
+      "kept_tokens": 2752,
+      "whole_tokens": 2775,
+      "kept_fraction": 0.992
+    },
+    {
+      "action": "whole",
+      "node": "sec_injection",
+      "file": "services/ai_service.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 12"
+      ]
+    },
+    {
+      "action": "whole",
+      "node": "sec_injection",
+      "file": "services/citation_service.py",
+      "trigger": "keep-fraction",
+      "kept_tokens": 3122,
+      "whole_tokens": 3122,
+      "kept_fraction": 1.0
+    },
+    {
+      "action": "whole",
+      "node": "sec_authinput",
+      "file": "routers/explore.py",
+      "trigger": "empty-selection"
+    },
+    {
+      "action": "whole",
+      "node": "sec_authinput",
+      "file": "main.py",
+      "trigger": "size-floor",
+      "whole_tokens": 1287,
+      "threshold_adjacent": true
+    },
+    {
+      "action": "whole",
+      "node": "sec_authinput",
+      "file": "schemas.py",
+      "trigger": "keep-fraction",
+      "kept_tokens": 2740,
+      "whole_tokens": 2775,
+      "kept_fraction": 0.987
+    },
+    {
+      "action": "whole",
+      "node": "sec_authinput",
+      "file": "services/auth_service.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 2"
+      ]
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "main.py"
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "routers/explore.py"
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "services/ai_service.py"
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "services/auth_service.py"
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "services/llm.py"
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "services/search_service.py"
+    }
+  ],
+  "planner_usage": {
+    "input_tokens": 20436,
+    "output_tokens": 4510
+  }
+}

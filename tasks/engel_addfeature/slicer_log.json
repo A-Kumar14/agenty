@@ -1,0 +1,235 @@
+{
+  "task": "engel_addfeature",
+  "protocol": "median-of-odd-samples by (total_sliced_tokens, sample_index); tie-break = lowest index (pre-registered)",
+  "skeleton_truncations": [
+    {
+      "file": "app/api/routes.py",
+      "skeleton_chars": 2758,
+      "cap": 2000
+    },
+    {
+      "file": "app/models.py",
+      "skeleton_chars": 4394,
+      "cap": 2000
+    },
+    {
+      "file": "app/schemas.py",
+      "skeleton_chars": 3478,
+      "cap": 2000
+    }
+  ],
+  "samples": [
+    {
+      "sample": 0,
+      "total_sliced_tokens": 15328,
+      "kept_by_file": {
+        "recon:app/api/routes.py": [
+          "list_entries"
+        ],
+        "recon:app/schemas.py": [],
+        "recon:app/models.py": [],
+        "recon:app/core/config.py": [],
+        "design:app/api/routes.py": [
+          "list_entries"
+        ],
+        "design:app/schemas.py": [],
+        "design:app/models.py": [],
+        "impact:app/api/routes.py": [
+          "list_entries"
+        ],
+        "impact:app/schemas.py": [],
+        "impact:app/models.py": [],
+        "impact:app/services/insight_engine.py": [],
+        "impact:app/services/vector_service.py": []
+      }
+    },
+    {
+      "sample": 1,
+      "total_sliced_tokens": 15328,
+      "kept_by_file": {
+        "recon:app/api/routes.py": [
+          "list_entries"
+        ],
+        "recon:app/schemas.py": [],
+        "recon:app/models.py": [],
+        "recon:app/core/config.py": [],
+        "design:app/api/routes.py": [
+          "list_entries"
+        ],
+        "design:app/schemas.py": [],
+        "design:app/models.py": [],
+        "impact:app/api/routes.py": [
+          "list_entries"
+        ],
+        "impact:app/schemas.py": [],
+        "impact:app/models.py": [],
+        "impact:app/services/insight_engine.py": [],
+        "impact:app/services/vector_service.py": []
+      }
+    },
+    {
+      "sample": 2,
+      "total_sliced_tokens": 15328,
+      "kept_by_file": {
+        "recon:app/api/routes.py": [
+          "list_entries"
+        ],
+        "recon:app/schemas.py": [],
+        "recon:app/models.py": [],
+        "recon:app/core/config.py": [],
+        "design:app/api/routes.py": [
+          "list_entries"
+        ],
+        "design:app/schemas.py": [],
+        "design:app/models.py": [],
+        "impact:app/api/routes.py": [
+          "list_entries"
+        ],
+        "impact:app/schemas.py": [],
+        "impact:app/models.py": [],
+        "impact:app/services/insight_engine.py": [],
+        "impact:app/services/vector_service.py": []
+      }
+    }
+  ],
+  "frozen_index": 1,
+  "frozen_sample": 1,
+  "spread_tokens": 0,
+  "decisions": [
+    {
+      "action": "slice",
+      "trigger": null,
+      "node": "recon",
+      "file": "app/api/routes.py",
+      "selected": [
+        "list_entries"
+      ],
+      "kept": [
+        "list_entries"
+      ],
+      "kept_tokens": 1316,
+      "whole_tokens": 4101,
+      "kept_fraction": 0.321
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "app/schemas.py",
+      "trigger": "size-floor",
+      "whole_tokens": 918
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "app/models.py",
+      "trigger": "size-floor",
+      "whole_tokens": 1401,
+      "threshold_adjacent": true
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "app/core/config.py",
+      "trigger": "size-floor",
+      "whole_tokens": 351
+    },
+    {
+      "action": "slice",
+      "trigger": null,
+      "node": "design",
+      "file": "app/api/routes.py",
+      "selected": [
+        "list_entries"
+      ],
+      "kept": [
+        "list_entries"
+      ],
+      "kept_tokens": 1316,
+      "whole_tokens": 4101,
+      "kept_fraction": 0.321
+    },
+    {
+      "action": "whole",
+      "node": "design",
+      "file": "app/schemas.py",
+      "trigger": "size-floor",
+      "whole_tokens": 918
+    },
+    {
+      "action": "whole",
+      "node": "design",
+      "file": "app/models.py",
+      "trigger": "size-floor",
+      "whole_tokens": 1401,
+      "threshold_adjacent": true
+    },
+    {
+      "action": "slice",
+      "trigger": null,
+      "node": "impact",
+      "file": "app/api/routes.py",
+      "selected": [
+        "list_entries"
+      ],
+      "kept": [
+        "list_entries"
+      ],
+      "kept_tokens": 1316,
+      "whole_tokens": 4101,
+      "kept_fraction": 0.321
+    },
+    {
+      "action": "whole",
+      "node": "impact",
+      "file": "app/schemas.py",
+      "trigger": "size-floor",
+      "whole_tokens": 918
+    },
+    {
+      "action": "whole",
+      "node": "impact",
+      "file": "app/models.py",
+      "trigger": "size-floor",
+      "whole_tokens": 1401,
+      "threshold_adjacent": true
+    },
+    {
+      "action": "whole",
+      "node": "impact",
+      "file": "app/services/insight_engine.py",
+      "trigger": "keep-fraction",
+      "kept_tokens": 3239,
+      "whole_tokens": 3190,
+      "kept_fraction": 1.015
+    },
+    {
+      "action": "whole",
+      "node": "impact",
+      "file": "app/services/vector_service.py",
+      "trigger": "size-floor",
+      "whole_tokens": 882
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "app/api/routes.py"
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "app/models.py"
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "app/schemas.py"
+    }
+  ],
+  "planner_usage": {
+    "input_tokens": 12684,
+    "output_tokens": 2597
+  }
+}

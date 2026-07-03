@@ -1,0 +1,355 @@
+{
+  "task": "engel_security",
+  "protocol": "median-of-odd-samples by (total_sliced_tokens, sample_index); tie-break = lowest index (pre-registered)",
+  "skeleton_truncations": [
+    {
+      "file": "app/api/routes.py",
+      "skeleton_chars": 2758,
+      "cap": 2000
+    },
+    {
+      "file": "app/models.py",
+      "skeleton_chars": 4394,
+      "cap": 2000
+    },
+    {
+      "file": "app/schemas.py",
+      "skeleton_chars": 3478,
+      "cap": 2000
+    }
+  ],
+  "samples": [
+    {
+      "sample": 0,
+      "total_sliced_tokens": 42578,
+      "kept_by_file": {
+        "recon:app/main.py": [],
+        "recon:app/api/routes.py": [],
+        "recon:app/api/waitlist.py": [],
+        "recon:app/core/config.py": [],
+        "recon:app/db.py": [],
+        "recon:app/services/insight_engine.py": [],
+        "recon:app/services/sort_engine.py": [],
+        "recon:app/services/vector_service.py": [],
+        "recon:app/services/waitlist_email.py": [],
+        "sec_secrets:app/core/config.py": [],
+        "sec_secrets:app/api/routes.py": [],
+        "sec_secrets:app/api/waitlist.py": [],
+        "sec_secrets:app/services/waitlist_email.py": [],
+        "sec_secrets:app/services/insight_engine.py": [],
+        "sec_secrets:app/services/sort_engine.py": [],
+        "sec_secrets:app/services/vector_service.py": [],
+        "sec_injection:app/api/routes.py": [],
+        "sec_injection:app/api/waitlist.py": [],
+        "sec_injection:app/services/vector_service.py": [],
+        "sec_injection:app/services/insight_engine.py": [],
+        "sec_injection:app/services/sort_engine.py": [],
+        "sec_injection:app/models.py": [],
+        "sec_injection:app/db.py": [],
+        "sec_authinput:app/api/routes.py": [],
+        "sec_authinput:app/api/waitlist.py": [],
+        "sec_authinput:app/schemas.py": [],
+        "sec_authinput:app/main.py": [],
+        "sec_authinput:app/services/twilio_verify.py": []
+      }
+    },
+    {
+      "sample": 1,
+      "total_sliced_tokens": 42578,
+      "kept_by_file": {
+        "recon:app/main.py": [],
+        "recon:app/api/routes.py": [],
+        "recon:app/api/waitlist.py": [],
+        "recon:app/core/config.py": [],
+        "recon:app/db.py": [],
+        "recon:app/services/insight_engine.py": [],
+        "recon:app/services/sort_engine.py": [],
+        "recon:app/services/vector_service.py": [],
+        "recon:app/services/waitlist_email.py": [],
+        "sec_secrets:app/core/config.py": [],
+        "sec_secrets:app/api/routes.py": [],
+        "sec_secrets:app/api/waitlist.py": [],
+        "sec_secrets:app/services/waitlist_email.py": [],
+        "sec_secrets:app/services/insight_engine.py": [],
+        "sec_secrets:app/services/sort_engine.py": [],
+        "sec_secrets:app/services/vector_service.py": [],
+        "sec_injection:app/api/routes.py": [],
+        "sec_injection:app/api/waitlist.py": [],
+        "sec_injection:app/services/vector_service.py": [],
+        "sec_injection:app/services/insight_engine.py": [],
+        "sec_injection:app/services/sort_engine.py": [],
+        "sec_injection:app/models.py": [],
+        "sec_injection:app/db.py": [],
+        "sec_authinput:app/api/routes.py": [],
+        "sec_authinput:app/api/waitlist.py": [],
+        "sec_authinput:app/schemas.py": [],
+        "sec_authinput:app/main.py": [],
+        "sec_authinput:app/services/twilio_verify.py": []
+      }
+    },
+    {
+      "sample": 2,
+      "total_sliced_tokens": 42578,
+      "kept_by_file": {
+        "recon:app/main.py": [],
+        "recon:app/api/routes.py": [],
+        "recon:app/api/waitlist.py": [],
+        "recon:app/core/config.py": [],
+        "recon:app/db.py": [],
+        "recon:app/services/insight_engine.py": [],
+        "recon:app/services/sort_engine.py": [],
+        "recon:app/services/vector_service.py": [],
+        "recon:app/services/waitlist_email.py": [],
+        "sec_secrets:app/core/config.py": [],
+        "sec_secrets:app/api/routes.py": [],
+        "sec_secrets:app/api/waitlist.py": [],
+        "sec_secrets:app/services/waitlist_email.py": [],
+        "sec_secrets:app/services/insight_engine.py": [],
+        "sec_secrets:app/services/sort_engine.py": [],
+        "sec_secrets:app/services/vector_service.py": [],
+        "sec_injection:app/api/routes.py": [],
+        "sec_injection:app/api/waitlist.py": [],
+        "sec_injection:app/services/vector_service.py": [],
+        "sec_injection:app/services/insight_engine.py": [],
+        "sec_injection:app/services/sort_engine.py": [],
+        "sec_injection:app/models.py": [],
+        "sec_injection:app/db.py": [],
+        "sec_authinput:app/api/routes.py": [],
+        "sec_authinput:app/api/waitlist.py": [],
+        "sec_authinput:app/schemas.py": [],
+        "sec_authinput:app/main.py": [],
+        "sec_authinput:app/services/twilio_verify.py": []
+      }
+    }
+  ],
+  "frozen_index": 1,
+  "frozen_sample": 1,
+  "spread_tokens": 0,
+  "decisions": [
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "app/main.py",
+      "trigger": "size-floor",
+      "whole_tokens": 182
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "app/api/routes.py",
+      "trigger": "empty-selection"
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "app/api/waitlist.py",
+      "trigger": "size-floor",
+      "whole_tokens": 1229
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "app/core/config.py",
+      "trigger": "size-floor",
+      "whole_tokens": 351
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "app/db.py",
+      "trigger": "size-floor",
+      "whole_tokens": 205
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "app/services/insight_engine.py",
+      "trigger": "keep-fraction",
+      "kept_tokens": 3239,
+      "whole_tokens": 3190,
+      "kept_fraction": 1.015
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "app/services/sort_engine.py",
+      "trigger": "size-floor",
+      "whole_tokens": 837
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "app/services/vector_service.py",
+      "trigger": "size-floor",
+      "whole_tokens": 882
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "app/services/waitlist_email.py",
+      "trigger": "size-floor",
+      "whole_tokens": 1154
+    },
+    {
+      "action": "whole",
+      "node": "sec_secrets",
+      "file": "app/core/config.py",
+      "trigger": "size-floor",
+      "whole_tokens": 351
+    },
+    {
+      "action": "whole",
+      "node": "sec_secrets",
+      "file": "app/api/routes.py",
+      "trigger": "empty-selection"
+    },
+    {
+      "action": "whole",
+      "node": "sec_secrets",
+      "file": "app/api/waitlist.py",
+      "trigger": "size-floor",
+      "whole_tokens": 1229
+    },
+    {
+      "action": "whole",
+      "node": "sec_secrets",
+      "file": "app/services/waitlist_email.py",
+      "trigger": "size-floor",
+      "whole_tokens": 1154
+    },
+    {
+      "action": "drop-hallucinated-symbol",
+      "trigger": "drop-hallucinated-symbol",
+      "node": "sec_secrets",
+      "file": "app/services/insight_engine.py",
+      "symbol": "ENERGY_FRICTION_SYSTEM_PROMPT"
+    },
+    {
+      "action": "whole",
+      "node": "sec_secrets",
+      "file": "app/services/insight_engine.py",
+      "trigger": "keep-fraction",
+      "kept_tokens": 3239,
+      "whole_tokens": 3190,
+      "kept_fraction": 1.015
+    },
+    {
+      "action": "whole",
+      "node": "sec_secrets",
+      "file": "app/services/sort_engine.py",
+      "trigger": "size-floor",
+      "whole_tokens": 837
+    },
+    {
+      "action": "whole",
+      "node": "sec_secrets",
+      "file": "app/services/vector_service.py",
+      "trigger": "size-floor",
+      "whole_tokens": 882
+    },
+    {
+      "action": "whole",
+      "node": "sec_injection",
+      "file": "app/api/routes.py",
+      "trigger": "empty-selection"
+    },
+    {
+      "action": "whole",
+      "node": "sec_injection",
+      "file": "app/api/waitlist.py",
+      "trigger": "size-floor",
+      "whole_tokens": 1229
+    },
+    {
+      "action": "whole",
+      "node": "sec_injection",
+      "file": "app/services/vector_service.py",
+      "trigger": "size-floor",
+      "whole_tokens": 882
+    },
+    {
+      "action": "whole",
+      "node": "sec_injection",
+      "file": "app/services/insight_engine.py",
+      "trigger": "empty-selection"
+    },
+    {
+      "action": "whole",
+      "node": "sec_injection",
+      "file": "app/services/sort_engine.py",
+      "trigger": "size-floor",
+      "whole_tokens": 837
+    },
+    {
+      "action": "whole",
+      "node": "sec_injection",
+      "file": "app/models.py",
+      "trigger": "size-floor",
+      "whole_tokens": 1401,
+      "threshold_adjacent": true
+    },
+    {
+      "action": "whole",
+      "node": "sec_injection",
+      "file": "app/db.py",
+      "trigger": "size-floor",
+      "whole_tokens": 205
+    },
+    {
+      "action": "whole",
+      "node": "sec_authinput",
+      "file": "app/api/routes.py",
+      "trigger": "empty-selection"
+    },
+    {
+      "action": "whole",
+      "node": "sec_authinput",
+      "file": "app/api/waitlist.py",
+      "trigger": "size-floor",
+      "whole_tokens": 1229
+    },
+    {
+      "action": "whole",
+      "node": "sec_authinput",
+      "file": "app/schemas.py",
+      "trigger": "size-floor",
+      "whole_tokens": 918
+    },
+    {
+      "action": "whole",
+      "node": "sec_authinput",
+      "file": "app/main.py",
+      "trigger": "size-floor",
+      "whole_tokens": 182
+    },
+    {
+      "action": "whole",
+      "node": "sec_authinput",
+      "file": "app/services/twilio_verify.py",
+      "trigger": "size-floor",
+      "whole_tokens": 428
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "app/api/routes.py"
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "app/api/waitlist.py"
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "app/main.py"
+    }
+  ],
+  "planner_usage": {
+    "input_tokens": 16761,
+    "output_tokens": 5696
+  }
+}

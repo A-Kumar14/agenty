@@ -1,0 +1,171 @@
+{
+  "task": "engel_refactor",
+  "protocol": "median-of-odd-samples by (total_sliced_tokens, sample_index); tie-break = lowest index (pre-registered)",
+  "skeleton_truncations": [
+    {
+      "file": "app/api/routes.py",
+      "skeleton_chars": 2758,
+      "cap": 2000
+    }
+  ],
+  "samples": [
+    {
+      "sample": 0,
+      "total_sliced_tokens": 18265,
+      "kept_by_file": {
+        "recon:app/api/routes.py": [],
+        "recon:app/core/config.py": [],
+        "recon:app/services/insight_engine.py": [],
+        "recon:app/services/sort_engine.py": [],
+        "recon:app/services/vector_service.py": [],
+        "plan:app/api/routes.py": [],
+        "plan:app/core/config.py": [],
+        "risk:app/api/routes.py": [],
+        "risk:app/core/config.py": []
+      }
+    },
+    {
+      "sample": 1,
+      "total_sliced_tokens": 18265,
+      "kept_by_file": {
+        "recon:app/api/routes.py": [],
+        "recon:app/core/config.py": [],
+        "recon:app/services/insight_engine.py": [],
+        "recon:app/services/sort_engine.py": [],
+        "recon:app/services/vector_service.py": [],
+        "plan:app/api/routes.py": [],
+        "plan:app/core/config.py": [],
+        "risk:app/api/routes.py": [],
+        "risk:app/core/config.py": []
+      }
+    },
+    {
+      "sample": 2,
+      "total_sliced_tokens": 18265,
+      "kept_by_file": {
+        "recon:app/api/routes.py": [],
+        "recon:app/core/config.py": [],
+        "recon:app/services/insight_engine.py": [],
+        "recon:app/services/sort_engine.py": [],
+        "recon:app/services/vector_service.py": [],
+        "plan:app/api/routes.py": [],
+        "plan:app/core/config.py": [],
+        "risk:app/api/routes.py": [],
+        "risk:app/core/config.py": []
+      }
+    },
+    {
+      "sample": 3,
+      "total_sliced_tokens": 18265,
+      "kept_by_file": {
+        "recon:app/api/routes.py": [],
+        "recon:app/core/config.py": [],
+        "recon:app/services/insight_engine.py": [],
+        "recon:app/services/sort_engine.py": [],
+        "recon:app/services/vector_service.py": [],
+        "plan:app/api/routes.py": [],
+        "plan:app/core/config.py": [],
+        "risk:app/api/routes.py": [],
+        "risk:app/core/config.py": []
+      }
+    },
+    {
+      "sample": 4,
+      "total_sliced_tokens": 18265,
+      "kept_by_file": {
+        "recon:app/api/routes.py": [],
+        "recon:app/core/config.py": [],
+        "recon:app/services/insight_engine.py": [],
+        "recon:app/services/sort_engine.py": [],
+        "recon:app/services/vector_service.py": [],
+        "plan:app/api/routes.py": [],
+        "plan:app/core/config.py": [],
+        "risk:app/api/routes.py": [],
+        "risk:app/core/config.py": []
+      }
+    }
+  ],
+  "frozen_index": 2,
+  "frozen_sample": 2,
+  "spread_tokens": 0,
+  "decisions": [
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "app/api/routes.py",
+      "trigger": "empty-selection"
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "app/core/config.py",
+      "trigger": "size-floor",
+      "whole_tokens": 351
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "app/services/insight_engine.py",
+      "trigger": "keep-fraction",
+      "kept_tokens": 3239,
+      "whole_tokens": 3190,
+      "kept_fraction": 1.015
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "app/services/sort_engine.py",
+      "trigger": "size-floor",
+      "whole_tokens": 837
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "app/services/vector_service.py",
+      "trigger": "size-floor",
+      "whole_tokens": 882
+    },
+    {
+      "action": "whole",
+      "node": "plan",
+      "file": "app/api/routes.py",
+      "trigger": "empty-selection"
+    },
+    {
+      "action": "whole",
+      "node": "plan",
+      "file": "app/core/config.py",
+      "trigger": "size-floor",
+      "whole_tokens": 351
+    },
+    {
+      "action": "whole",
+      "node": "risk",
+      "file": "app/api/routes.py",
+      "trigger": "empty-selection"
+    },
+    {
+      "action": "whole",
+      "node": "risk",
+      "file": "app/core/config.py",
+      "trigger": "size-floor",
+      "whole_tokens": 351
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "app/api/routes.py"
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "app/core/config.py"
+    }
+  ],
+  "planner_usage": {
+    "input_tokens": 16120,
+    "output_tokens": 3878
+  }
+}

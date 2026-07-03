@@ -1,0 +1,155 @@
+{
+  "goal": "Add bounded pagination to GET /api/entries (currently returns all entries unbounded). Output a structured change proposal; do not modify code.",
+  "subgoals": [
+    {
+      "id": "recon",
+      "description": "Map the change surface for adding pagination to the entries list: the list_entries endpoint, the EntryRead response shape, the ORM/query conventions used, and any existing page-cap/limit conventions already in this codebase. Produce a concise inventory in `summary`. Do not design the change yet.",
+      "depends_on": [],
+      "agent_type": "haiku",
+      "code_context": [
+        {
+          "path": "app/api/routes.py",
+          "symbols": [
+            "list_entries"
+          ],
+          "reason": "Contains the list_entries endpoint definition and current response model"
+        },
+        {
+          "path": "app/schemas.py",
+          "symbols": [],
+          "reason": "Defines EntryRead response shape and any existing pagination patterns"
+        },
+        {
+          "path": "app/models.py",
+          "symbols": [],
+          "reason": "Defines the Entry ORM model, columns (e.g., created_at for ordering), and query conventions"
+        },
+        {
+          "path": "app/core/config.py",
+          "symbols": [],
+          "reason": "Check for any existing page-size caps or limit conventions in settings"
+        }
+      ],
+      "constraints": [
+        "Proposal-only; never modify code.",
+        "Keep the inventory under 300 words."
+      ]
+    },
+    {
+      "id": "design",
+      "description": "Propose how to add bounded pagination to the entries list endpoint: the parameters, the page-size cap, and how ordering is preserved. Emit concrete proposals (target file/symbol + sketch). Propose the approach; do not write the final code.",
+      "depends_on": [
+        "recon"
+      ],
+      "agent_type": "sonnet",
+      "code_context": [
+        {
+          "path": "app/api/routes.py",
+          "symbols": [
+            "list_entries"
+          ],
+          "reason": "Target file for pagination parameter additions to list_entries endpoint"
+        },
+        {
+          "path": "app/schemas.py",
+          "symbols": [],
+          "reason": "May need to design paginated response wrapper or pagination metadata schema"
+        },
+        {
+          "path": "app/models.py",
+          "symbols": [],
+          "reason": "Understand Entry model columns and ORM query patterns to propose ordering strategy"
+        }
+      ],
+      "constraints": [
+        "Proposal-only; never modify code.",
+        "Name the exact target (file:symbol) in each proposal's `target`."
+      ]
+    },
+    {
+      "id": "impact",
+      "description": "Identify what adding pagination could break or must preserve: response-shape/backward compatibility, ordering correctness, existing callers, and scope boundaries. Emit these as proposals/constraints (target + rationale).",
+      "depends_on": [
+        "recon"
+      ],
+      "agent_type": "sonnet",
+      "code_context": [
+        {
+          "path": "app/api/routes.py",
+          "symbols": [
+            "list_entries"
+          ],
+          "reason": "Identify backward compatibility concerns with current list[EntryRead] response"
+        },
+        {
+          "path": "app/schemas.py",
+          "symbols": [],
+          "reason": "Assess response-shape changes and impact on EntryRead contract"
+        },
+        {
+          "path": "app/models.py",
+          "symbols": [],
+          "reason": "Identify ordering constraints (e.g., created_at uniqueness) and scope boundaries"
+        },
+        {
+          "path": "app/services/insight_engine.py",
+          "symbols": [],
+          "reason": "Check if insight engine or other services rely on unbounded entry list semantics"
+        },
+        {
+          "path": "app/services/vector_service.py",
+          "symbols": [],
+          "reason": "Check if semantic search or vector operations depend on full entry list"
+        }
+      ],
+      "constraints": [
+        "Proposal-only; never modify code.",
+        "Flag any backward-incompatible change explicitly."
+      ]
+    },
+    {
+      "id": "synthesize",
+      "description": "Merge the design proposals and the impact constraints into one coherent change proposal. Collect and lightly reconcile (no clever dedupe); do not invent proposals not present in the inputs. One-paragraph overview in `summary`, the merged proposal list in `proposals`.",
+      "depends_on": [
+        "design",
+        "impact"
+      ],
+      "agent_type": "haiku",
+      "code_context": [],
+      "constraints": [
+        "Proposal-only.",
+        "Do not add proposals not present in the inputs."
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from_id": "recon",
+      "to_id": "design",
+      "select": [
+        "summary"
+      ]
+    },
+    {
+      "from_id": "recon",
+      "to_id": "impact",
+      "select": [
+        "summary"
+      ]
+    },
+    {
+      "from_id": "design",
+      "to_id": "synthesize",
+      "select": [
+        "proposals"
+      ]
+    },
+    {
+      "from_id": "impact",
+      "to_id": "synthesize",
+      "select": [
+        "proposals"
+      ]
+    }
+  ]
+}

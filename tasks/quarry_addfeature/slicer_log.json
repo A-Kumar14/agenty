@@ -1,0 +1,297 @@
+{
+  "task": "quarry_addfeature",
+  "protocol": "median-of-odd-samples by (total_sliced_tokens, sample_index); tie-break = lowest index (pre-registered)",
+  "skeleton_truncations": [
+    {
+      "file": "routers/explore.py",
+      "skeleton_chars": 9336,
+      "cap": 2000
+    },
+    {
+      "file": "schemas.py",
+      "skeleton_chars": 7297,
+      "cap": 2000
+    },
+    {
+      "file": "services/ai_service.py",
+      "skeleton_chars": 4877,
+      "cap": 2000
+    },
+    {
+      "file": "services/search_service.py",
+      "skeleton_chars": 2089,
+      "cap": 2000
+    },
+    {
+      "file": "tests/test_integration.py",
+      "skeleton_chars": 2184,
+      "cap": 2000
+    }
+  ],
+  "samples": [
+    {
+      "sample": 0,
+      "total_sliced_tokens": 97247,
+      "kept_by_file": {
+        "recon:routers/explore.py": [],
+        "recon:routers/sources.py": [],
+        "recon:services/search_service.py": [],
+        "recon:services/ai_service.py": [],
+        "recon:services/auth_service.py": [],
+        "recon:main.py": [],
+        "design:routers/explore.py": [],
+        "design:services/search_service.py": [],
+        "design:services/auth_service.py": [],
+        "design:schemas.py": [],
+        "impact:services/search_service.py": [],
+        "impact:routers/explore.py": [],
+        "impact:services/ai_service.py": [],
+        "impact:services/source_service.py": [],
+        "impact:tests/test_ssrf.py": [],
+        "impact:tests/test_integration.py": [
+          "full_pipeline_mocks",
+          "test_pipeline_returns_200",
+          "test_pipeline_sources_event_has_3_entries"
+        ]
+      }
+    },
+    {
+      "sample": 1,
+      "total_sliced_tokens": 97280,
+      "kept_by_file": {
+        "recon:routers/explore.py": [],
+        "recon:routers/sources.py": [],
+        "recon:services/search_service.py": [],
+        "recon:services/ai_service.py": [],
+        "recon:services/auth_service.py": [],
+        "recon:main.py": [],
+        "design:routers/explore.py": [],
+        "design:services/search_service.py": [],
+        "design:services/auth_service.py": [],
+        "design:schemas.py": [],
+        "impact:services/search_service.py": [],
+        "impact:routers/explore.py": [],
+        "impact:services/ai_service.py": [],
+        "impact:services/source_service.py": [],
+        "impact:tests/test_ssrf.py": [],
+        "impact:tests/test_integration.py": [
+          "full_pipeline_mocks",
+          "test_pipeline_returns_200",
+          "test_pipeline_scrape_called_with_urls",
+          "test_pipeline_web_search_called_once"
+        ]
+      }
+    },
+    {
+      "sample": 2,
+      "total_sliced_tokens": 97909,
+      "kept_by_file": {
+        "recon:routers/explore.py": [],
+        "recon:routers/sources.py": [],
+        "recon:services/search_service.py": [],
+        "recon:services/ai_service.py": [],
+        "recon:services/auth_service.py": [],
+        "recon:main.py": [],
+        "design:routers/explore.py": [],
+        "design:services/search_service.py": [],
+        "design:services/auth_service.py": [],
+        "design:schemas.py": [],
+        "impact:services/search_service.py": [],
+        "impact:routers/explore.py": [],
+        "impact:services/ai_service.py": [],
+        "impact:services/source_service.py": [],
+        "impact:tests/test_ssrf.py": [],
+        "impact:tests/test_integration.py": []
+      }
+    }
+  ],
+  "frozen_index": 1,
+  "frozen_sample": 1,
+  "spread_tokens": 662,
+  "decisions": [
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "routers/explore.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 19"
+      ]
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "routers/sources.py",
+      "trigger": "size-floor",
+      "whole_tokens": 131
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "services/search_service.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 1"
+      ]
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "services/ai_service.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 11"
+      ]
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "services/auth_service.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 2"
+      ]
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "main.py",
+      "trigger": "size-floor",
+      "whole_tokens": 1287,
+      "threshold_adjacent": true
+    },
+    {
+      "action": "whole",
+      "node": "design",
+      "file": "routers/explore.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 20"
+      ]
+    },
+    {
+      "action": "whole",
+      "node": "design",
+      "file": "services/search_service.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 1"
+      ]
+    },
+    {
+      "action": "whole",
+      "node": "design",
+      "file": "services/auth_service.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 2"
+      ]
+    },
+    {
+      "action": "whole",
+      "node": "design",
+      "file": "schemas.py",
+      "trigger": "keep-fraction",
+      "kept_tokens": 2740,
+      "whole_tokens": 2775,
+      "kept_fraction": 0.987
+    },
+    {
+      "action": "whole",
+      "node": "impact",
+      "file": "services/search_service.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 1"
+      ]
+    },
+    {
+      "action": "whole",
+      "node": "impact",
+      "file": "routers/explore.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 20"
+      ]
+    },
+    {
+      "action": "whole",
+      "node": "impact",
+      "file": "services/ai_service.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 12"
+      ]
+    },
+    {
+      "action": "whole",
+      "node": "impact",
+      "file": "services/source_service.py",
+      "trigger": "size-floor",
+      "whole_tokens": 519
+    },
+    {
+      "action": "whole",
+      "node": "impact",
+      "file": "tests/test_ssrf.py",
+      "trigger": "size-floor",
+      "whole_tokens": 1148
+    },
+    {
+      "action": "slice",
+      "trigger": null,
+      "node": "impact",
+      "file": "tests/test_integration.py",
+      "selected": [
+        "full_pipeline_mocks",
+        "test_pipeline_returns_200",
+        "test_pipeline_scrape_called_with_urls",
+        "test_pipeline_web_search_called_once"
+      ],
+      "kept": [
+        "full_pipeline_mocks",
+        "test_pipeline_returns_200",
+        "test_pipeline_scrape_called_with_urls",
+        "test_pipeline_web_search_called_once"
+      ],
+      "kept_tokens": 1288,
+      "whole_tokens": 1917,
+      "kept_fraction": 0.672,
+      "threshold_adjacent": true
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "main.py"
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "routers/explore.py"
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "services/auth_service.py"
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "services/search_service.py"
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "services/source_service.py"
+    }
+  ],
+  "planner_usage": {
+    "input_tokens": 19398,
+    "output_tokens": 4030
+  }
+}

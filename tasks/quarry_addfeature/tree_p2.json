@@ -1,0 +1,174 @@
+{
+  "goal": "Add a configurable trusted-domain allowlist to Quarry's source-fetching pipeline (the scraper + the URL-fetch explore endpoints), so research only pulls content from approved domains. Output a structured change proposal; do not modify code.",
+  "subgoals": [
+    {
+      "id": "recon",
+      "description": "Map the change surface: every place the backend fetches a user/source URL (the search/scrape pipeline and the URL-fetch explore endpoints), and how config/env is read. Concise inventory in `summary`. Do not design yet.",
+      "depends_on": [],
+      "agent_type": "haiku",
+      "code_context": [
+        {
+          "path": "routers/explore.py",
+          "symbols": [],
+          "reason": "Maps all /explore/* endpoints that fetch user/source URLs (search, news, research, outline, search-sources)"
+        },
+        {
+          "path": "routers/sources.py",
+          "symbols": [],
+          "reason": "Maps the /api/sources endpoint that looks up source profiles by domain"
+        },
+        {
+          "path": "services/search_service.py",
+          "symbols": [],
+          "reason": "Core scraper: web_search, scrape_urls, and is_safe_url (SSRF guard); shows all URL-fetch points"
+        },
+        {
+          "path": "services/ai_service.py",
+          "symbols": [],
+          "reason": "Retrieval orchestration: decompose_query, retrieve, retrieve_deep; shows how sources flow through the pipeline"
+        },
+        {
+          "path": "services/auth_service.py",
+          "symbols": [],
+          "reason": "Config/env reading patterns: _jwt_secret, _jwt_expire_days, is_auth_enabled; shows env-read pattern for reference"
+        },
+        {
+          "path": "main.py",
+          "symbols": [],
+          "reason": "Entry point and middleware; shows how app config/state is wired and where security checks could be installed"
+        }
+      ],
+      "constraints": [
+        "Proposal-only; never modify code.",
+        "Inventory under 300 words."
+      ]
+    },
+    {
+      "id": "design",
+      "description": "Propose how to add a configurable trusted-domain allowlist applied consistently at the fetch points: where the check goes, how it is configured, and the default behavior. Concrete proposals (target file:symbol + sketch).",
+      "depends_on": [
+        "recon"
+      ],
+      "agent_type": "sonnet",
+      "code_context": [
+        {
+          "path": "routers/explore.py",
+          "symbols": [],
+          "reason": "Target endpoints for allowlist check insertion; identify where to intercept fetch calls before search_service is invoked"
+        },
+        {
+          "path": "services/search_service.py",
+          "symbols": [],
+          "reason": "Inspect web_search and scrape_urls signatures to design check point; propose where allowlist validation fits"
+        },
+        {
+          "path": "services/auth_service.py",
+          "symbols": [],
+          "reason": "Model for env/config reading (lazy evaluation at call time); design similar pattern for trusted-domain config loading"
+        },
+        {
+          "path": "schemas.py",
+          "symbols": [],
+          "reason": "Understand request models (ExploreSearchRequest, ResearchRequest, etc.) to identify where domain/URL info enters the system"
+        }
+      ],
+      "constraints": [
+        "Proposal-only; never modify code.",
+        "Name the exact target in each proposal."
+      ]
+    },
+    {
+      "id": "impact",
+      "description": "Identify what the allowlist could break or must preserve: all fetch paths covered (not just one), safe default behavior, existing flow for allowed domains, response shapes. Emit as proposals/constraints.",
+      "depends_on": [
+        "recon"
+      ],
+      "agent_type": "sonnet",
+      "code_context": [
+        {
+          "path": "services/search_service.py",
+          "symbols": [],
+          "reason": "Identify all code paths that fetch URLs (web_search, scrape_urls, is_safe_url); ensure allowlist doesn't break existing SSRF guards"
+        },
+        {
+          "path": "routers/explore.py",
+          "symbols": [],
+          "reason": "Identify all endpoints that trigger fetches; ensure safe default (what happens if allowlist is empty or misconfigured)"
+        },
+        {
+          "path": "services/ai_service.py",
+          "symbols": [],
+          "reason": "Trace how fetched sources flow through retrieval; identify response shapes and metadata that must be preserved"
+        },
+        {
+          "path": "services/source_service.py",
+          "symbols": [],
+          "reason": "Understand source profile structure and domain matching logic; ensure allowlist is compatible with existing profile lookup"
+        },
+        {
+          "path": "tests/test_ssrf.py",
+          "symbols": [],
+          "reason": "Understand existing safety constraints and test patterns; ensure new allowlist doesn't weaken SSRF protection [liveness: no static callers found, but may be invoked dynamically (convention); do not assert it is live or dead beyond what its usage shows]"
+        },
+        {
+          "path": "tests/test_integration.py",
+          "symbols": [
+            "full_pipeline_mocks",
+            "test_pipeline_returns_200",
+            "test_pipeline_scrape_called_with_urls",
+            "test_pipeline_web_search_called_once"
+          ],
+          "reason": "Understand end-to-end flow with real routing; identify what must continue to work (mocked searches, scraping, LLM invocation) [liveness: no static callers found, but may be invoked dynamically (convention); do not assert it is live or dead beyond what its usage shows]"
+        }
+      ],
+      "constraints": [
+        "Proposal-only; never modify code.",
+        "Flag any backward-incompatible change."
+      ]
+    },
+    {
+      "id": "synthesize",
+      "description": "Merge design proposals and impact constraints into one proposal. Collect and lightly reconcile; do not invent. Overview in `summary`, merged list in `proposals`.",
+      "depends_on": [
+        "design",
+        "impact"
+      ],
+      "agent_type": "haiku",
+      "code_context": [],
+      "constraints": [
+        "Proposal-only.",
+        "Do not add proposals not in the inputs."
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from_id": "recon",
+      "to_id": "design",
+      "select": [
+        "summary"
+      ]
+    },
+    {
+      "from_id": "recon",
+      "to_id": "impact",
+      "select": [
+        "summary"
+      ]
+    },
+    {
+      "from_id": "design",
+      "to_id": "synthesize",
+      "select": [
+        "proposals"
+      ]
+    },
+    {
+      "from_id": "impact",
+      "to_id": "synthesize",
+      "select": [
+        "proposals"
+      ]
+    }
+  ]
+}

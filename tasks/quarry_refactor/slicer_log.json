@@ -1,0 +1,129 @@
+{
+  "task": "quarry_refactor",
+  "protocol": "median-of-odd-samples by (total_sliced_tokens, sample_index); tie-break = lowest index (pre-registered)",
+  "skeleton_truncations": [
+    {
+      "file": "routers/explore.py",
+      "skeleton_chars": 9336,
+      "cap": 2000
+    },
+    {
+      "file": "services/search_service.py",
+      "skeleton_chars": 2089,
+      "cap": 2000
+    }
+  ],
+  "samples": [
+    {
+      "sample": 0,
+      "total_sliced_tokens": 60204,
+      "kept_by_file": {
+        "recon:services/search_service.py": [],
+        "recon:routers/explore.py": [],
+        "plan:services/search_service.py": [],
+        "plan:routers/explore.py": [],
+        "risk:services/search_service.py": [],
+        "risk:routers/explore.py": []
+      }
+    },
+    {
+      "sample": 1,
+      "total_sliced_tokens": 60204,
+      "kept_by_file": {
+        "recon:services/search_service.py": [],
+        "recon:routers/explore.py": [],
+        "plan:services/search_service.py": [],
+        "plan:routers/explore.py": [],
+        "risk:services/search_service.py": [],
+        "risk:routers/explore.py": []
+      }
+    },
+    {
+      "sample": 2,
+      "total_sliced_tokens": 60204,
+      "kept_by_file": {
+        "recon:services/search_service.py": [],
+        "recon:routers/explore.py": [],
+        "plan:services/search_service.py": [],
+        "plan:routers/explore.py": [],
+        "risk:services/search_service.py": [],
+        "risk:routers/explore.py": []
+      }
+    }
+  ],
+  "frozen_index": 1,
+  "frozen_sample": 1,
+  "spread_tokens": 0,
+  "decisions": [
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "services/search_service.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 4"
+      ]
+    },
+    {
+      "action": "whole",
+      "node": "recon",
+      "file": "routers/explore.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 21"
+      ]
+    },
+    {
+      "action": "whole",
+      "node": "plan",
+      "file": "services/search_service.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 3"
+      ]
+    },
+    {
+      "action": "whole",
+      "node": "plan",
+      "file": "routers/explore.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 20"
+      ]
+    },
+    {
+      "action": "whole",
+      "node": "risk",
+      "file": "services/search_service.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 4"
+      ]
+    },
+    {
+      "action": "whole",
+      "node": "risk",
+      "file": "routers/explore.py",
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 21"
+      ]
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "routers/explore.py"
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "services/search_service.py"
+    }
+  ],
+  "planner_usage": {
+    "input_tokens": 7932,
+    "output_tokens": 1977
+  }
+}

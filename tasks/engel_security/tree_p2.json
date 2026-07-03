@@ -1,0 +1,258 @@
+{
+  "goal": "Security pass over the Engel waitlist backend.",
+  "subgoals": [
+    {
+      "id": "recon",
+      "description": "Map the attack surface of this FastAPI backend: list HTTP entry points, how secrets/config are loaded, where DB and vector queries are built, and which external services are called. Produce a concise inventory in `summary`. Do not enumerate full vulnerabilities yet.",
+      "depends_on": [],
+      "agent_type": "haiku",
+      "code_context": [
+        {
+          "path": "app/main.py",
+          "symbols": [],
+          "reason": "Entry point; shows FastAPI app setup, CORS origins, middleware, overall routing structure"
+        },
+        {
+          "path": "app/api/routes.py",
+          "symbols": [],
+          "reason": "HTTP endpoints for entries, pointers, insights; business logic and DB integration points"
+        },
+        {
+          "path": "app/api/waitlist.py",
+          "symbols": [],
+          "reason": "HTTP endpoints for waitlist subscribe/confirm; rate-limiting logic and external service calls"
+        },
+        {
+          "path": "app/core/config.py",
+          "symbols": [],
+          "reason": "Configuration and secrets loading (API keys, DB URL, service credentials); shows what secrets are configured"
+        },
+        {
+          "path": "app/db.py",
+          "symbols": [],
+          "reason": "Database connection setup and session management; ORM initialization"
+        },
+        {
+          "path": "app/services/insight_engine.py",
+          "symbols": [],
+          "reason": "External LLM calls and AI-driven logic for insights; shows prompt injection surface"
+        },
+        {
+          "path": "app/services/sort_engine.py",
+          "symbols": [],
+          "reason": "External LLM calls for entry sorting; AI prompt injection surface"
+        },
+        {
+          "path": "app/services/vector_service.py",
+          "symbols": [],
+          "reason": "Vector embedding and semantic search; shows external API usage and query construction"
+        },
+        {
+          "path": "app/services/waitlist_email.py",
+          "symbols": [],
+          "reason": "External email service integration (Resend API); shows credential usage and request construction"
+        }
+      ],
+      "constraints": [
+        "Findings-only; never modify code.",
+        "Keep the inventory under 300 words."
+      ]
+    },
+    {
+      "id": "sec_secrets",
+      "description": "Find secret-handling and credential-exposure vulnerabilities (hardcoded keys, secrets in logs, insecure defaults, secrets returned to clients).",
+      "depends_on": [
+        "recon"
+      ],
+      "agent_type": "sonnet",
+      "code_context": [
+        {
+          "path": "app/core/config.py",
+          "symbols": [],
+          "reason": "Central location for all secret configuration; shows hardcoded defaults, credential fields, and Settings initialization"
+        },
+        {
+          "path": "app/api/routes.py",
+          "symbols": [],
+          "reason": "Check for secrets logged, returned in responses, or exposed in error messages"
+        },
+        {
+          "path": "app/api/waitlist.py",
+          "symbols": [],
+          "reason": "Check for secrets leaked in logs, responses, or rate-limit tracking"
+        },
+        {
+          "path": "app/services/waitlist_email.py",
+          "symbols": [],
+          "reason": "Email service credentials and API key usage; check for key exposure in requests or logs"
+        },
+        {
+          "path": "app/services/insight_engine.py",
+          "symbols": [],
+          "reason": "LLM API key usage and prompt handling; check for credential leakage in logs or responses"
+        },
+        {
+          "path": "app/services/sort_engine.py",
+          "symbols": [],
+          "reason": "LLM API key usage; check for credential exposure"
+        },
+        {
+          "path": "app/services/vector_service.py",
+          "symbols": [],
+          "reason": "Embedding service API key usage; check for credential leakage"
+        }
+      ],
+      "constraints": [
+        "Findings-only; never modify code.",
+        "Quote the exact offending line in evidence."
+      ]
+    },
+    {
+      "id": "sec_injection",
+      "description": "Find injection and unsafe-query vulnerabilities (SQL/ORM injection, unsanitized vector queries, unsafe deserialization).",
+      "depends_on": [
+        "recon"
+      ],
+      "agent_type": "sonnet",
+      "code_context": [
+        {
+          "path": "app/api/routes.py",
+          "symbols": [],
+          "reason": "Entry points with user input (entry_id, search queries, payloads); check for ORM/SQL injection via filter/query construction"
+        },
+        {
+          "path": "app/api/waitlist.py",
+          "symbols": [],
+          "reason": "User input in subscribe and confirm endpoints; check for injection in token handling and URL building"
+        },
+        {
+          "path": "app/services/vector_service.py",
+          "symbols": [],
+          "reason": "Semantic search query construction; check for injection into vector query building and embedding API calls"
+        },
+        {
+          "path": "app/services/insight_engine.py",
+          "symbols": [],
+          "reason": "LLM prompt injection via user entry content and evidence; check for unsanitized prompts"
+        },
+        {
+          "path": "app/services/sort_engine.py",
+          "symbols": [],
+          "reason": "LLM prompt injection via transcript input; check for unsanitized prompt construction"
+        },
+        {
+          "path": "app/models.py",
+          "symbols": [],
+          "reason": "ORM model definitions; check for unsafe relationships and query patterns that could enable injection"
+        },
+        {
+          "path": "app/db.py",
+          "symbols": [],
+          "reason": "Database connection and session usage; check for raw query execution or unsafe ORM patterns"
+        }
+      ],
+      "constraints": [
+        "Findings-only; never modify code.",
+        "Quote the exact offending line in evidence."
+      ]
+    },
+    {
+      "id": "sec_authinput",
+      "description": "Find auth, rate-limiting, and input-validation vulnerabilities (missing rate limits, weak verification, unvalidated input on public endpoints).",
+      "depends_on": [
+        "recon"
+      ],
+      "agent_type": "sonnet",
+      "code_context": [
+        {
+          "path": "app/api/routes.py",
+          "symbols": [],
+          "reason": "HTTP endpoints; check for missing authentication, authorization, input validation on all entry/insight/pointer endpoints"
+        },
+        {
+          "path": "app/api/waitlist.py",
+          "symbols": [],
+          "reason": "Rate limiting implementation; check _check_rate_limit logic, _client_ip extraction, and token verification in confirm endpoint"
+        },
+        {
+          "path": "app/schemas.py",
+          "symbols": [],
+          "reason": "Input validation schemas; check for weak validation (min/max lengths only, no type constraints, no sanitization)"
+        },
+        {
+          "path": "app/main.py",
+          "symbols": [],
+          "reason": "CORS and middleware setup; check for overly permissive CORS, missing security headers"
+        },
+        {
+          "path": "app/services/twilio_verify.py",
+          "symbols": [],
+          "reason": "Phone verification logic; check for weak SMS code validation and fallback behavior in dev mode [liveness: zero static callers and zero references found in the repo; likely dormant or dead \u2014 do not report findings in it as live vulnerabilities without wiring evidence]"
+        }
+      ],
+      "constraints": [
+        "Findings-only; never modify code.",
+        "Quote the exact offending line in evidence."
+      ]
+    },
+    {
+      "id": "synthesize",
+      "description": "Collect the findings from the three analysis nodes into one report. Do simple collection and light merging only (no clever cross-agent dedupe), and do not invent findings not present in the inputs. Put a one-paragraph overview in `summary` and the collected list in `findings`.",
+      "depends_on": [
+        "sec_secrets",
+        "sec_injection",
+        "sec_authinput"
+      ],
+      "agent_type": "haiku",
+      "code_context": [],
+      "constraints": [
+        "Findings-only.",
+        "Do not add findings not present in the inputs."
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from_id": "recon",
+      "to_id": "sec_secrets",
+      "select": [
+        "summary"
+      ]
+    },
+    {
+      "from_id": "recon",
+      "to_id": "sec_injection",
+      "select": [
+        "summary"
+      ]
+    },
+    {
+      "from_id": "recon",
+      "to_id": "sec_authinput",
+      "select": [
+        "summary"
+      ]
+    },
+    {
+      "from_id": "sec_secrets",
+      "to_id": "synthesize",
+      "select": [
+        "findings"
+      ]
+    },
+    {
+      "from_id": "sec_injection",
+      "to_id": "synthesize",
+      "select": [
+        "findings"
+      ]
+    },
+    {
+      "from_id": "sec_authinput",
+      "to_id": "synthesize",
+      "select": [
+        "findings"
+      ]
+    }
+  ]
+}
