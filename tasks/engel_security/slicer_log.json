@@ -5,7 +5,7 @@
   "samples": [
     {
       "sample": 0,
-      "total_sliced_tokens": 40583,
+      "total_sliced_tokens": 42578,
       "kept_by_file": {
         "recon:app/main.py": [],
         "recon:app/api/routes.py": [],
@@ -17,14 +17,7 @@
         "recon:app/services/vector_service.py": [],
         "recon:app/services/waitlist_email.py": [],
         "sec_secrets:app/core/config.py": [],
-        "sec_secrets:app/api/routes.py": [
-          "_load_voice_doc_section",
-          "auto_tag_entry",
-          "create_entry",
-          "create_insight",
-          "embed_content",
-          "generate_weekly_insight"
-        ],
+        "sec_secrets:app/api/routes.py": [],
         "sec_secrets:app/api/waitlist.py": [],
         "sec_secrets:app/services/waitlist_email.py": [],
         "sec_secrets:app/services/insight_engine.py": [],
@@ -115,7 +108,7 @@
   ],
   "frozen_index": 1,
   "frozen_sample": 1,
-  "spread_tokens": 1995,
+  "spread_tokens": 0,
   "decisions": [
     {
       "action": "whole",
@@ -316,10 +309,28 @@
       "file": "app/services/twilio_verify.py",
       "trigger": "size-floor",
       "whole_tokens": 428
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "app/api/routes.py"
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "app/api/waitlist.py"
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "app/core/config.py"
     }
   ],
   "planner_usage": {
     "input_tokens": 21228,
-    "output_tokens": 5146
+    "output_tokens": 5039
   }
 }

@@ -19,28 +19,21 @@
         },
         {
           "path": "routers/auth.py",
-          "symbols": [],
+          "symbols": [
+            "LoginBody",
+            "_require_auth_enabled",
+            "login"
+          ],
           "reason": "Auth enforcement and JWT token handling relevant to explore endpoint access control"
         },
         {
           "path": "services/search_service.py",
-          "symbols": [
-            "_decode_html_entities",
-            "_scrape_one",
-            "is_safe_url",
-            "sanitize_scraped_content",
-            "scrape_urls",
-            "web_search"
-          ],
+          "symbols": [],
           "reason": "Web search and URL scraping pipeline; shows external HTTP calls and SSRF surface"
         },
         {
           "path": "services/ai_service.py",
-          "symbols": [
-            "build_explore_system_prompt",
-            "retrieve",
-            "retrieve_deep"
-          ],
+          "symbols": [],
           "reason": "Retrieval and LLM integration; shows how scraped content and provider keys flow"
         },
         {
@@ -51,10 +44,8 @@
         {
           "path": "services/auth_service.py",
           "symbols": [
-            "_jwt_expire_days",
             "_jwt_secret",
-            "create_token",
-            "decode_token"
+            "is_auth_enabled"
           ],
           "reason": "JWT secret and credential storage/retrieval"
         },
@@ -90,18 +81,25 @@
         {
           "path": "routers/explore.py",
           "symbols": [
+            "SummarizeRequest",
             "_build_deep_user_message",
+            "_build_diagram_user_message",
             "_build_user_context",
             "_check_query_rate",
             "_parse_deep_response",
+            "_parse_diagram_response",
             "deep_analyze",
-            "explore_search"
+            "deep_diagram",
+            "explore_search",
+            "explore_summarize_source"
           ],
           "reason": "Explore endpoints may return model/context data; check if secrets leak in responses"
         },
         {
           "path": "services/ai_service.py",
-          "symbols": [],
+          "symbols": [
+            "build_explore_system_prompt"
+          ],
           "reason": "System prompt construction and LLM calls; check if keys/secrets are embedded in prompts"
         },
         {
@@ -131,7 +129,8 @@
             "_check_query_rate",
             "explore_cite",
             "explore_search",
-            "explore_summarize_source"
+            "explore_summarize_source",
+            "image_proxy"
           ],
           "reason": "Entry point for user-supplied queries and URLs; check for injection vectors"
         },
@@ -150,6 +149,7 @@
           "symbols": [
             "build_explore_system_prompt",
             "extract_claims",
+            "reconcile_claims",
             "sanitize_sse_chunk"
           ],
           "reason": "Scraped content flows into LLM prompts; check if injection patterns reach system prompts"
@@ -190,7 +190,14 @@
         },
         {
           "path": "services/auth_service.py",
-          "symbols": [],
+          "symbols": [
+            "_jwt_secret",
+            "_load_users",
+            "_public",
+            "decode_token",
+            "get_user_from_token",
+            "is_auth_enabled"
+          ],
           "reason": "Auth token verification; check for bypass or weaknesses"
         }
       ],

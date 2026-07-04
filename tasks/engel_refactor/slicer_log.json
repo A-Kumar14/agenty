@@ -145,22 +145,7 @@
       "action": "whole",
       "node": "plan",
       "file": "app/api/routes.py",
-      "trigger": "keep-fraction",
-      "selected": [
-        "auto_tag_entry",
-        "chat_with_ledger",
-        "transcribe_audio"
-      ],
-      "kept": [
-        "_load_voice_doc_section",
-        "auto_tag_entry",
-        "chat_with_ledger",
-        "transcribe_audio"
-      ],
-      "kept_tokens": 3012,
-      "whole_tokens": 4101,
-      "kept_fraction": 0.734,
-      "threshold_adjacent": true
+      "trigger": "refactor-goal-named"
     },
     {
       "action": "whole",
@@ -173,22 +158,7 @@
       "action": "whole",
       "node": "risk",
       "file": "app/api/routes.py",
-      "trigger": "keep-fraction",
-      "selected": [
-        "auto_tag_entry",
-        "chat_with_ledger",
-        "transcribe_audio"
-      ],
-      "kept": [
-        "_load_voice_doc_section",
-        "auto_tag_entry",
-        "chat_with_ledger",
-        "transcribe_audio"
-      ],
-      "kept_tokens": 3012,
-      "whole_tokens": 4101,
-      "kept_fraction": 0.734,
-      "threshold_adjacent": true
+      "trigger": "refactor-goal-named"
     },
     {
       "action": "whole",
@@ -212,6 +182,6 @@
   ],
   "planner_usage": {
     "input_tokens": 17290,
-    "output_tokens": 4153
+    "output_tokens": 4210
   }
 }

@@ -5,7 +5,7 @@
   "samples": [
     {
       "sample": 0,
-      "total_sliced_tokens": 105809,
+      "total_sliced_tokens": 87273,
       "kept_by_file": {
         "recon:main.py": [],
         "recon:routers/explore.py": [],
@@ -20,70 +20,111 @@
         ],
         "recon:services/ai_service.py": [
           "build_explore_system_prompt",
-          "retrieve",
-          "retrieve_deep"
+          "retrieve"
         ],
         "recon:services/llm.py": [],
         "recon:services/auth_service.py": [
+          "_jwt_secret",
+          "_load_users",
+          "_public",
+          "decode_token",
+          "get_user_from_token",
+          "is_auth_enabled"
+        ],
+        "recon:schemas.py": [],
+        "sec_secrets:services/llm.py": [
+          "_detect_provider"
+        ],
+        "sec_secrets:services/auth_service.py": [
+          "_dev_bypass_token",
           "_jwt_expire_days",
           "_jwt_secret",
+          "_prepare_password",
           "create_token",
           "decode_token"
         ],
-        "recon:schemas.py": [],
-        "sec_secrets:services/llm.py": [],
-        "sec_secrets:services/auth_service.py": [],
         "sec_secrets:routers/explore.py": [
-          "_build_deep_user_message",
+          "SummarizeRequest",
           "_build_user_context",
           "_check_query_rate",
-          "_parse_deep_response",
-          "deep_analyze",
-          "explore_search"
+          "explore_news",
+          "explore_outline",
+          "explore_research",
+          "explore_search",
+          "explore_summarize_source"
         ],
-        "sec_secrets:services/ai_service.py": [],
+        "sec_secrets:services/ai_service.py": [
+          "build_explore_system_prompt",
+          "sanitize_sse_chunk"
+        ],
         "sec_secrets:main.py": [],
         "sec_injection:routers/explore.py": [
           "SummarizeRequest",
           "_build_user_context",
           "_check_query_rate",
           "explore_cite",
+          "explore_images",
           "explore_search",
-          "explore_summarize_source"
+          "explore_summarize_source",
+          "image_proxy"
         ],
-        "sec_injection:services/search_service.py": [],
+        "sec_injection:services/search_service.py": [
+          "_decode_html_entities",
+          "_scrape_one",
+          "is_safe_url",
+          "sanitize_scraped_content",
+          "scrape_urls",
+          "web_search"
+        ],
         "sec_injection:schemas.py": [],
         "sec_injection:services/ai_service.py": [
           "build_explore_system_prompt",
           "extract_claims",
+          "reconcile_claims",
           "sanitize_sse_chunk"
         ],
         "sec_injection:services/citation_service.py": [],
-        "sec_authinput:routers/explore.py": [],
+        "sec_authinput:routers/explore.py": [
+          "SummarizeRequest",
+          "_build_user_context",
+          "_check_query_rate",
+          "explore_cite",
+          "explore_news",
+          "explore_research",
+          "explore_search",
+          "explore_summarize_source",
+          "explore_trending_news"
+        ],
         "sec_authinput:main.py": [],
         "sec_authinput:schemas.py": [],
-        "sec_authinput:services/auth_service.py": []
+        "sec_authinput:services/auth_service.py": [
+          "_jwt_secret",
+          "_load_users",
+          "_public",
+          "decode_token",
+          "get_user_from_token",
+          "is_auth_enabled",
+          "is_locked_out",
+          "record_failure"
+        ]
       }
     },
     {
       "sample": 1,
-      "total_sliced_tokens": 108040,
+      "total_sliced_tokens": 109167,
       "kept_by_file": {
         "recon:main.py": [],
         "recon:routers/explore.py": [],
         "recon:routers/auth.py": [],
         "recon:services/search_service.py": [],
-        "recon:services/ai_service.py": [
-          "build_explore_system_prompt",
-          "extract_claims",
-          "reconcile_claims",
-          "retrieve",
-          "retrieve_deep"
-        ],
+        "recon:services/ai_service.py": [],
         "recon:services/llm.py": [],
         "recon:services/auth_service.py": [
           "_jwt_secret",
+          "_load_users",
+          "_public",
           "decode_token",
+          "get_user_from_token",
           "is_auth_enabled"
         ],
         "recon:schemas.py": [],
@@ -91,27 +132,36 @@
         "sec_secrets:services/auth_service.py": [],
         "sec_secrets:routers/explore.py": [
           "_build_deep_user_message",
+          "_build_diagram_user_message",
           "_build_user_context",
           "_check_query_rate",
           "_parse_deep_response",
+          "_parse_diagram_response",
           "deep_analyze",
-          "explore_outline",
+          "deep_diagram",
+          "explore_news",
           "explore_related",
           "explore_research",
-          "explore_search"
+          "explore_search",
+          "explore_trending_news"
         ],
-        "sec_secrets:services/ai_service.py": [],
+        "sec_secrets:services/ai_service.py": [
+          "build_explore_system_prompt",
+          "extract_claims",
+          "reconcile_claims"
+        ],
         "sec_secrets:main.py": [],
         "sec_injection:routers/explore.py": [
           "SummarizeRequest",
-          "_build_deep_user_message",
+          "TopicMapRequest",
           "_build_user_context",
           "_check_query_rate",
-          "_parse_deep_response",
-          "deep_analyze",
           "explore_cite",
+          "explore_images",
           "explore_search",
-          "explore_summarize_source"
+          "explore_summarize_source",
+          "explore_topic_map",
+          "image_proxy"
         ],
         "sec_injection:services/search_service.py": [],
         "sec_injection:schemas.py": [],
@@ -133,13 +183,14 @@
           "decode_token",
           "get_user_from_token",
           "is_auth_enabled",
-          "is_locked_out"
+          "is_locked_out",
+          "record_failure"
         ]
       }
     },
     {
       "sample": 2,
-      "total_sliced_tokens": 87963,
+      "total_sliced_tokens": 106095,
       "kept_by_file": {
         "recon:main.py": [],
         "recon:routers/explore.py": [],
@@ -148,35 +199,28 @@
           "_require_auth_enabled",
           "login"
         ],
-        "recon:services/search_service.py": [
-          "_decode_html_entities",
-          "_scrape_one",
-          "is_safe_url",
-          "sanitize_scraped_content",
-          "scrape_urls",
-          "web_search"
-        ],
-        "recon:services/ai_service.py": [
-          "build_explore_system_prompt",
-          "retrieve",
-          "retrieve_deep"
-        ],
+        "recon:services/search_service.py": [],
+        "recon:services/ai_service.py": [],
         "recon:services/llm.py": [],
         "recon:services/auth_service.py": [
           "_jwt_secret",
-          "decode_token",
           "is_auth_enabled"
         ],
         "recon:schemas.py": [],
         "sec_secrets:services/llm.py": [],
         "sec_secrets:services/auth_service.py": [],
         "sec_secrets:routers/explore.py": [
+          "SummarizeRequest",
           "_build_deep_user_message",
+          "_build_diagram_user_message",
           "_build_user_context",
           "_check_query_rate",
           "_parse_deep_response",
+          "_parse_diagram_response",
           "deep_analyze",
-          "explore_search"
+          "deep_diagram",
+          "explore_search",
+          "explore_summarize_source"
         ],
         "sec_secrets:services/ai_service.py": [
           "build_explore_system_prompt"
@@ -188,27 +232,19 @@
           "_check_query_rate",
           "explore_cite",
           "explore_search",
-          "explore_search_sources",
-          "explore_summarize_source"
+          "explore_summarize_source",
+          "image_proxy"
         ],
         "sec_injection:services/search_service.py": [],
         "sec_injection:schemas.py": [],
         "sec_injection:services/ai_service.py": [
           "build_explore_system_prompt",
-          "extract_claims"
+          "extract_claims",
+          "reconcile_claims",
+          "sanitize_sse_chunk"
         ],
         "sec_injection:services/citation_service.py": [],
-        "sec_authinput:routers/explore.py": [
-          "SummarizeRequest",
-          "_build_user_context",
-          "_check_query_rate",
-          "explore_cite",
-          "explore_news",
-          "explore_search",
-          "explore_search_sources",
-          "explore_summarize_source",
-          "explore_trending_news"
-        ],
+        "sec_authinput:routers/explore.py": [],
         "sec_authinput:main.py": [],
         "sec_authinput:schemas.py": [],
         "sec_authinput:services/auth_service.py": [
@@ -222,9 +258,9 @@
       }
     }
   ],
-  "frozen_index": 0,
-  "frozen_sample": 0,
-  "spread_tokens": 20077,
+  "frozen_index": 2,
+  "frozen_sample": 2,
+  "spread_tokens": 21894,
   "decisions": [
     {
       "action": "whole",
@@ -241,93 +277,46 @@
       "trigger": "empty-selection"
     },
     {
-      "action": "whole",
+      "action": "drop-hallucinated-symbol",
+      "trigger": "drop-hallucinated-symbol",
       "node": "recon",
       "file": "routers/auth.py",
-      "trigger": "keep-fraction",
+      "symbol": "limiter"
+    },
+    {
+      "action": "slice",
+      "trigger": null,
+      "node": "recon",
+      "file": "routers/auth.py",
       "selected": [
-        "login",
-        "me"
+        "login"
       ],
       "kept": [
         "LoginBody",
         "_require_auth_enabled",
-        "login",
-        "me"
+        "login"
       ],
-      "kept_tokens": 1370,
+      "kept_tokens": 967,
       "whole_tokens": 1766,
-      "kept_fraction": 0.776,
-      "threshold_adjacent": true
+      "kept_fraction": 0.548
     },
     {
-      "action": "slice",
-      "trigger": null,
+      "action": "whole",
       "node": "recon",
       "file": "services/search_service.py",
-      "selected": [
-        "is_safe_url",
-        "sanitize_scraped_content",
-        "scrape_urls",
-        "web_search"
-      ],
-      "kept": [
-        "_decode_html_entities",
-        "_scrape_one",
-        "is_safe_url",
-        "sanitize_scraped_content",
-        "scrape_urls",
-        "web_search"
-      ],
-      "kept_tokens": 1680,
-      "whole_tokens": 2415,
-      "kept_fraction": 0.696,
-      "threshold_adjacent": true
+      "trigger": "empty-selection"
     },
     {
-      "action": "slice",
-      "trigger": null,
+      "action": "whole",
       "node": "recon",
       "file": "services/ai_service.py",
-      "selected": [
-        "build_explore_system_prompt",
-        "retrieve",
-        "retrieve_deep"
-      ],
-      "kept": [
-        "build_explore_system_prompt",
-        "retrieve",
-        "retrieve_deep"
-      ],
-      "kept_tokens": 7253,
-      "whole_tokens": 13355,
-      "kept_fraction": 0.543
+      "trigger": "empty-selection"
     },
     {
       "action": "whole",
       "node": "recon",
       "file": "services/llm.py",
-      "trigger": "keep-fraction",
-      "selected": [
-        "LLMService",
-        "_detect_provider"
-      ],
-      "kept": [
-        "LLMService",
-        "LLMService.__init__",
-        "LLMService._default_model",
-        "LLMService._get_client",
-        "LLMService._get_sync_client",
-        "LLMService.chat_sync",
-        "LLMService.chat_sync_with_tools",
-        "LLMService.complete",
-        "LLMService.resolve_model",
-        "LLMService.stream_sync",
-        "_detect_provider"
-      ],
-      "kept_tokens": 1759,
-      "whole_tokens": 1711,
-      "kept_fraction": 1.028
+      "trigger": "empty-selection"
     },
     {
       "action": "slice",
@@ -336,19 +325,15 @@
       "file": "services/auth_service.py",
       "selected": [
         "_jwt_secret",
-        "create_token",
-        "decode_token"
+        "is_auth_enabled"
       ],
       "kept": [
-        "_jwt_expire_days",
         "_jwt_secret",
-        "create_token",
-        "decode_token"
+        "is_auth_enabled"
       ],
-      "kept_tokens": 1005,
+      "kept_tokens": 923,
       "whole_tokens": 1609,
-      "kept_fraction": 0.625,
-      "threshold_adjacent": true
+      "kept_fraction": 0.574
     },
     {
       "action": "whole",
@@ -386,66 +371,68 @@
       "trigger": "empty-selection"
     },
     {
-      "action": "drop-hallucinated-symbol",
-      "trigger": "drop-hallucinated-symbol",
-      "node": "sec_secrets",
-      "file": "routers/explore.py",
-      "symbol": "explore_the_web"
-    },
-    {
       "action": "slice",
       "trigger": null,
       "node": "sec_secrets",
       "file": "routers/explore.py",
       "selected": [
         "deep_analyze",
-        "explore_search"
+        "deep_diagram",
+        "explore_search",
+        "explore_summarize_source"
       ],
       "kept": [
+        "SummarizeRequest",
         "_build_deep_user_message",
+        "_build_diagram_user_message",
         "_build_user_context",
         "_check_query_rate",
         "_parse_deep_response",
+        "_parse_diagram_response",
         "deep_analyze",
-        "explore_search"
+        "deep_diagram",
+        "explore_search",
+        "explore_summarize_source"
       ],
-      "kept_tokens": 7000,
+      "kept_tokens": 7798,
       "whole_tokens": 17653,
-      "kept_fraction": 0.397
+      "kept_fraction": 0.442
     },
     {
-      "action": "whole",
+      "action": "drop-hallucinated-symbol",
+      "trigger": "drop-hallucinated-symbol",
       "node": "sec_secrets",
       "file": "services/ai_service.py",
-      "trigger": "keep-fraction",
+      "symbol": "CONTRADICTION_SYSTEM_PROMPT"
+    },
+    {
+      "action": "drop-hallucinated-symbol",
+      "trigger": "drop-hallucinated-symbol",
+      "node": "sec_secrets",
+      "file": "services/ai_service.py",
+      "symbol": "RESEARCH_SYSTEM_PROMPT"
+    },
+    {
+      "action": "drop-hallucinated-symbol",
+      "trigger": "drop-hallucinated-symbol",
+      "node": "sec_secrets",
+      "file": "services/ai_service.py",
+      "symbol": "_EXPLORE_BASE"
+    },
+    {
+      "action": "slice",
+      "trigger": null,
+      "node": "sec_secrets",
+      "file": "services/ai_service.py",
       "selected": [
-        "AIService",
-        "build_explore_system_prompt",
-        "sanitize_sse_chunk"
+        "build_explore_system_prompt"
       ],
       "kept": [
-        "AIService",
-        "AIService.__init__",
-        "AIService._get_llm",
-        "AIService._is_research_query",
-        "AIService.analyse_gaps",
-        "AIService.detect_contradictions",
-        "AIService.explore_the_web",
-        "AIService.extract_quotes",
-        "AIService.generate_outline",
-        "AIService.research_session",
-        "build_explore_system_prompt",
-        "decompose_query",
-        "extract_claims",
-        "reconcile_claims",
-        "retrieve",
-        "retrieve_deep",
-        "sanitize_sse_chunk",
-        "summarize_source_ecology"
+        "build_explore_system_prompt"
       ],
-      "kept_tokens": 13404,
+      "kept_tokens": 6981,
       "whole_tokens": 13355,
-      "kept_fraction": 1.004
+      "kept_fraction": 0.523
     },
     {
       "action": "whole",
@@ -463,7 +450,8 @@
       "selected": [
         "explore_cite",
         "explore_search",
-        "explore_summarize_source"
+        "explore_summarize_source",
+        "image_proxy"
       ],
       "kept": [
         "SummarizeRequest",
@@ -471,11 +459,12 @@
         "_check_query_rate",
         "explore_cite",
         "explore_search",
-        "explore_summarize_source"
+        "explore_summarize_source",
+        "image_proxy"
       ],
-      "kept_tokens": 6774,
+      "kept_tokens": 7002,
       "whole_tokens": 17653,
-      "kept_fraction": 0.384
+      "kept_fraction": 0.397
     },
     {
       "action": "whole",
@@ -487,34 +476,14 @@
       "action": "whole",
       "node": "sec_injection",
       "file": "schemas.py",
-      "trigger": "keep-fraction",
-      "selected": [
-        "CiteRequest",
-        "DeepAnalyzeRequest",
-        "ExploreSearchRequest",
-        "_sanitize_str"
-      ],
-      "kept": [
-        "CiteRequest",
-        "CiteRequest.validate_url",
-        "DeepAnalyzeRequest",
-        "DeepAnalyzeRequest.validate_query",
-        "DiagramMeta",
-        "ExploreSearchRequest",
-        "ExploreSearchRequest.validate_context",
-        "ExploreSearchRequest.validate_query",
-        "_sanitize_str"
-      ],
-      "kept_tokens": 2769,
-      "whole_tokens": 2775,
-      "kept_fraction": 0.998
+      "trigger": "empty-selection"
     },
     {
       "action": "drop-hallucinated-symbol",
       "trigger": "drop-hallucinated-symbol",
       "node": "sec_injection",
       "file": "services/ai_service.py",
-      "symbol": "_EXTRACT_CLAIMS_PROMPT"
+      "symbol": "explore_the_web"
     },
     {
       "action": "slice",
@@ -524,16 +493,18 @@
       "selected": [
         "build_explore_system_prompt",
         "extract_claims",
+        "reconcile_claims",
         "sanitize_sse_chunk"
       ],
       "kept": [
         "build_explore_system_prompt",
         "extract_claims",
+        "reconcile_claims",
         "sanitize_sse_chunk"
       ],
-      "kept_tokens": 7307,
+      "kept_tokens": 7564,
       "whole_tokens": 13355,
-      "kept_fraction": 0.547
+      "kept_fraction": 0.566
     },
     {
       "action": "whole",
@@ -541,6 +512,8 @@
       "file": "services/citation_service.py",
       "trigger": "keep-fraction",
       "selected": [
+        "_fetch_arxiv",
+        "_fetch_crossref",
         "_scrape_meta",
         "resolve_metadata"
       ],
@@ -589,29 +562,26 @@
       "trigger": "empty-selection"
     },
     {
-      "action": "whole",
+      "action": "slice",
+      "trigger": null,
       "node": "sec_authinput",
       "file": "services/auth_service.py",
-      "trigger": "keep-fraction",
       "selected": [
         "decode_token",
         "get_user_from_token",
-        "is_auth_enabled",
-        "verify_password"
+        "is_auth_enabled"
       ],
       "kept": [
         "_jwt_secret",
         "_load_users",
-        "_prepare_password",
         "_public",
         "decode_token",
         "get_user_from_token",
-        "is_auth_enabled",
-        "verify_password"
+        "is_auth_enabled"
       ],
-      "kept_tokens": 1137,
+      "kept_tokens": 1030,
       "whole_tokens": 1609,
-      "kept_fraction": 0.707,
+      "kept_fraction": 0.64,
       "threshold_adjacent": true
     },
     {
@@ -619,10 +589,22 @@
       "trigger": "drop-file-not-in-tree",
       "node": "synthesize",
       "file": "routers/explore.py"
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "services/llm.py"
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "services/search_service.py"
     }
   ],
   "planner_usage": {
     "input_tokens": 34749,
-    "output_tokens": 4821
+    "output_tokens": 5140
   }
 }

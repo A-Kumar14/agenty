@@ -10,6 +10,7 @@
         {
           "path": "routers/explore.py",
           "symbols": [
+            "SummarizeRequest",
             "_build_user_context",
             "_check_query_rate",
             "explore_news",
@@ -17,7 +18,7 @@
             "explore_research",
             "explore_search",
             "explore_search_sources",
-            "explore_trending_news"
+            "explore_summarize_source"
           ],
           "reason": "Maps all /explore/* endpoints that fetch user/source URLs (search, news, research, outline, search-sources)"
         },
@@ -79,7 +80,6 @@
           "symbols": [
             "_build_user_context",
             "_check_query_rate",
-            "explore_news",
             "explore_outline",
             "explore_research",
             "explore_search"
@@ -101,7 +101,8 @@
           "path": "services/auth_service.py",
           "symbols": [
             "_jwt_expire_days",
-            "_jwt_secret"
+            "_jwt_secret",
+            "is_auth_enabled"
           ],
           "reason": "Model for env/config reading (lazy evaluation at call time); design similar pattern for trusted-domain config loading"
         },
@@ -142,7 +143,6 @@
             "_check_query_rate",
             "explore_news",
             "explore_outline",
-            "explore_related",
             "explore_research",
             "explore_search",
             "explore_search_sources"
@@ -152,6 +152,7 @@
         {
           "path": "services/ai_service.py",
           "symbols": [
+            "build_explore_system_prompt",
             "retrieve",
             "retrieve_deep"
           ],
@@ -172,7 +173,9 @@
           "symbols": [
             "full_pipeline_mocks",
             "test_pipeline_returns_200",
-            "test_pipeline_stream_has_sources_event"
+            "test_pipeline_scrape_called_with_urls",
+            "test_pipeline_stream_has_sources_event",
+            "test_pipeline_web_search_called_once"
           ],
           "reason": "Understand end-to-end flow with real routing; identify what must continue to work (mocked searches, scraping, LLM invocation) [liveness: no static callers found, but may be invoked dynamically (convention); do not assert it is live or dead beyond what its usage shows]"
         }

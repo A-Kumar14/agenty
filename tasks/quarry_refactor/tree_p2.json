@@ -39,19 +39,12 @@
       "code_context": [
         {
           "path": "services/search_service.py",
-          "symbols": [
-            "_scrape_one",
-            "is_safe_url",
-            "sanitize_scraped_content"
-          ],
+          "symbols": [],
           "reason": "Understand current _scrape_one implementation, its trafilatura usage, truncation, and is_safe_url guard to propose extraction target"
         },
         {
           "path": "routers/explore.py",
-          "symbols": [
-            "SummarizeRequest",
-            "explore_summarize_source"
-          ],
+          "symbols": [],
           "reason": "Understand summarize-source endpoint's fetch+extract pattern and truncation to inform helper parameterization"
         }
       ],
@@ -71,18 +64,12 @@
       "code_context": [
         {
           "path": "services/search_service.py",
-          "symbols": [
-            "_scrape_one",
-            "is_safe_url"
-          ],
+          "symbols": [],
           "reason": "Verify truncation length (2000), is_safe_url guard application, error handling in _scrape_one to identify behavior preservation constraints"
         },
         {
           "path": "routers/explore.py",
-          "symbols": [
-            "SummarizeRequest",
-            "explore_summarize_source"
-          ],
+          "symbols": [],
           "reason": "Verify truncation length (6000) and absence of safe-URL guard in summarize-source to identify risk of silent behavior changes"
         }
       ],
