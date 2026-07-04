@@ -1,13 +1,7 @@
 {
   "task": "engel_refactor",
   "protocol": "median-of-odd-samples by (total_sliced_tokens, sample_index); tie-break = lowest index (pre-registered)",
-  "skeleton_truncations": [
-    {
-      "file": "app/api/routes.py",
-      "skeleton_chars": 2758,
-      "cap": 2000
-    }
-  ],
+  "skeleton_truncations": [],
   "samples": [
     {
       "sample": 0,
@@ -93,7 +87,22 @@
       "action": "whole",
       "node": "recon",
       "file": "app/api/routes.py",
-      "trigger": "empty-selection"
+      "trigger": "keep-fraction",
+      "selected": [
+        "auto_tag_entry",
+        "chat_with_ledger",
+        "transcribe_audio"
+      ],
+      "kept": [
+        "_load_voice_doc_section",
+        "auto_tag_entry",
+        "chat_with_ledger",
+        "transcribe_audio"
+      ],
+      "kept_tokens": 3012,
+      "whole_tokens": 4101,
+      "kept_fraction": 0.734,
+      "threshold_adjacent": true
     },
     {
       "action": "whole",
@@ -107,6 +116,13 @@
       "node": "recon",
       "file": "app/services/insight_engine.py",
       "trigger": "keep-fraction",
+      "selected": [
+        "build_weekly_insight"
+      ],
+      "kept": [
+        "_build_chains",
+        "build_weekly_insight"
+      ],
       "kept_tokens": 3239,
       "whole_tokens": 3190,
       "kept_fraction": 1.015
@@ -129,7 +145,22 @@
       "action": "whole",
       "node": "plan",
       "file": "app/api/routes.py",
-      "trigger": "empty-selection"
+      "trigger": "keep-fraction",
+      "selected": [
+        "auto_tag_entry",
+        "chat_with_ledger",
+        "transcribe_audio"
+      ],
+      "kept": [
+        "_load_voice_doc_section",
+        "auto_tag_entry",
+        "chat_with_ledger",
+        "transcribe_audio"
+      ],
+      "kept_tokens": 3012,
+      "whole_tokens": 4101,
+      "kept_fraction": 0.734,
+      "threshold_adjacent": true
     },
     {
       "action": "whole",
@@ -142,7 +173,22 @@
       "action": "whole",
       "node": "risk",
       "file": "app/api/routes.py",
-      "trigger": "empty-selection"
+      "trigger": "keep-fraction",
+      "selected": [
+        "auto_tag_entry",
+        "chat_with_ledger",
+        "transcribe_audio"
+      ],
+      "kept": [
+        "_load_voice_doc_section",
+        "auto_tag_entry",
+        "chat_with_ledger",
+        "transcribe_audio"
+      ],
+      "kept_tokens": 3012,
+      "whole_tokens": 4101,
+      "kept_fraction": 0.734,
+      "threshold_adjacent": true
     },
     {
       "action": "whole",
@@ -165,7 +211,7 @@
     }
   ],
   "planner_usage": {
-    "input_tokens": 16120,
-    "output_tokens": 3878
+    "input_tokens": 17290,
+    "output_tokens": 3946
   }
 }

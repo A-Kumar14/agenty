@@ -1,23 +1,7 @@
 {
   "task": "engel_addfeature",
   "protocol": "median-of-odd-samples by (total_sliced_tokens, sample_index); tie-break = lowest index (pre-registered)",
-  "skeleton_truncations": [
-    {
-      "file": "app/api/routes.py",
-      "skeleton_chars": 2758,
-      "cap": 2000
-    },
-    {
-      "file": "app/models.py",
-      "skeleton_chars": 4394,
-      "cap": 2000
-    },
-    {
-      "file": "app/schemas.py",
-      "skeleton_chars": 3478,
-      "cap": 2000
-    }
-  ],
+  "skeleton_truncations": [],
   "samples": [
     {
       "sample": 0,
@@ -198,6 +182,13 @@
       "node": "impact",
       "file": "app/services/insight_engine.py",
       "trigger": "keep-fraction",
+      "selected": [
+        "build_weekly_insight"
+      ],
+      "kept": [
+        "_build_chains",
+        "build_weekly_insight"
+      ],
       "kept_tokens": 3239,
       "whole_tokens": 3190,
       "kept_fraction": 1.015
@@ -219,6 +210,12 @@
       "action": "drop-file-not-in-tree",
       "trigger": "drop-file-not-in-tree",
       "node": "synthesize",
+      "file": "app/core/config.py"
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
       "file": "app/models.py"
     },
     {
@@ -229,7 +226,7 @@
     }
   ],
   "planner_usage": {
-    "input_tokens": 12684,
+    "input_tokens": 17151,
     "output_tokens": 2597
   }
 }

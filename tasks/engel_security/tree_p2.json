@@ -73,7 +73,14 @@
         },
         {
           "path": "app/api/routes.py",
-          "symbols": [],
+          "symbols": [
+            "_load_voice_doc_section",
+            "auto_tag_entry",
+            "chat_with_ledger",
+            "create_entry",
+            "create_insight",
+            "generate_weekly_insight"
+          ],
           "reason": "Check for secrets logged, returned in responses, or exposed in error messages"
         },
         {

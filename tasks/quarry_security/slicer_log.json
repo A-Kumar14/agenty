@@ -1,38 +1,7 @@
 {
   "task": "quarry_security",
   "protocol": "median-of-odd-samples by (total_sliced_tokens, sample_index); tie-break = lowest index (pre-registered)",
-  "skeleton_truncations": [
-    {
-      "file": "routers/explore.py",
-      "skeleton_chars": 9336,
-      "cap": 2000
-    },
-    {
-      "file": "schemas.py",
-      "skeleton_chars": 7297,
-      "cap": 2000
-    },
-    {
-      "file": "services/ai_service.py",
-      "skeleton_chars": 4877,
-      "cap": 2000
-    },
-    {
-      "file": "services/citation_service.py",
-      "skeleton_chars": 2132,
-      "cap": 2000
-    },
-    {
-      "file": "services/llm.py",
-      "skeleton_chars": 2171,
-      "cap": 2000
-    },
-    {
-      "file": "services/search_service.py",
-      "skeleton_chars": 2089,
-      "cap": 2000
-    }
-  ],
+  "skeleton_truncations": [],
   "samples": [
     {
       "sample": 0,
@@ -138,24 +107,13 @@
       "trigger": "empty-selection"
     },
     {
-      "action": "drop-hallucinated-symbol",
-      "trigger": "drop-hallucinated-symbol",
-      "node": "recon",
-      "file": "routers/auth.py",
-      "symbol": "HTTPBearer"
-    },
-    {
-      "action": "drop-hallucinated-symbol",
-      "trigger": "drop-hallucinated-symbol",
-      "node": "recon",
-      "file": "routers/auth.py",
-      "symbol": "bearer"
-    },
-    {
       "action": "whole",
       "node": "recon",
       "file": "routers/auth.py",
-      "trigger": "empty-selection"
+      "trigger": "lint-failure",
+      "errors": [
+        "imports-lost: 2"
+      ]
     },
     {
       "action": "whole",
@@ -167,16 +125,50 @@
       "action": "whole",
       "node": "recon",
       "file": "services/ai_service.py",
-      "trigger": "lint-failure",
-      "errors": [
-        "imports-lost: 12"
-      ]
+      "trigger": "keep-fraction",
+      "selected": [
+        "AIService.explore_the_web",
+        "retrieve",
+        "retrieve_deep"
+      ],
+      "kept": [
+        "AIService",
+        "AIService._get_llm",
+        "AIService._is_research_query",
+        "AIService.analyse_gaps",
+        "AIService.detect_contradictions",
+        "AIService.explore_the_web",
+        "AIService.extract_quotes",
+        "build_explore_system_prompt",
+        "decompose_query",
+        "extract_claims",
+        "reconcile_claims",
+        "retrieve",
+        "retrieve_deep",
+        "sanitize_sse_chunk",
+        "summarize_source_ecology"
+      ],
+      "kept_tokens": 13404,
+      "whole_tokens": 13355,
+      "kept_fraction": 1.004
     },
     {
       "action": "whole",
       "node": "recon",
       "file": "services/llm.py",
       "trigger": "keep-fraction",
+      "selected": [
+        "LLMService.__init__",
+        "LLMService.resolve_model",
+        "_detect_provider"
+      ],
+      "kept": [
+        "LLMService",
+        "LLMService.__init__",
+        "LLMService._default_model",
+        "LLMService.resolve_model",
+        "_detect_provider"
+      ],
       "kept_tokens": 1759,
       "whole_tokens": 1711,
       "kept_fraction": 1.028
@@ -195,9 +187,23 @@
       "node": "recon",
       "file": "schemas.py",
       "trigger": "keep-fraction",
-      "kept_tokens": 2769,
+      "selected": [
+        "CiteRequest",
+        "ExploreSearchRequest",
+        "_sanitize_str"
+      ],
+      "kept": [
+        "CiteRequest",
+        "CiteRequest.validate_url",
+        "DiagramMeta",
+        "ExploreSearchRequest",
+        "ExploreSearchRequest.validate_context",
+        "ExploreSearchRequest.validate_query",
+        "_sanitize_str"
+      ],
+      "kept_tokens": 2752,
       "whole_tokens": 2775,
-      "kept_fraction": 0.998
+      "kept_fraction": 0.992
     },
     {
       "action": "whole",
@@ -217,38 +223,28 @@
       "file": "routers/explore.py",
       "trigger": "lint-failure",
       "errors": [
-        "imports-lost: 19"
+        "imports-lost: 21"
       ]
-    },
-    {
-      "action": "drop-hallucinated-symbol",
-      "trigger": "drop-hallucinated-symbol",
-      "node": "sec_secrets",
-      "file": "services/ai_service.py",
-      "symbol": "CONTRADICTION_SYSTEM_PROMPT"
-    },
-    {
-      "action": "drop-hallucinated-symbol",
-      "trigger": "drop-hallucinated-symbol",
-      "node": "sec_secrets",
-      "file": "services/ai_service.py",
-      "symbol": "OUTLINE_SYSTEM_PROMPT"
-    },
-    {
-      "action": "drop-hallucinated-symbol",
-      "trigger": "drop-hallucinated-symbol",
-      "node": "sec_secrets",
-      "file": "services/ai_service.py",
-      "symbol": "RESEARCH_SYSTEM_PROMPT"
     },
     {
       "action": "whole",
       "node": "sec_secrets",
       "file": "services/ai_service.py",
-      "trigger": "lint-failure",
-      "errors": [
-        "imports-lost: 12"
-      ]
+      "trigger": "keep-fraction",
+      "selected": [
+        "AIService._get_llm",
+        "build_explore_system_prompt",
+        "sanitize_sse_chunk"
+      ],
+      "kept": [
+        "AIService",
+        "AIService._get_llm",
+        "build_explore_system_prompt",
+        "sanitize_sse_chunk"
+      ],
+      "kept_tokens": 11681,
+      "whole_tokens": 13355,
+      "kept_fraction": 0.875
     },
     {
       "action": "whole",
@@ -264,7 +260,7 @@
       "file": "routers/explore.py",
       "trigger": "lint-failure",
       "errors": [
-        "imports-lost: 19"
+        "imports-lost: 17"
       ]
     },
     {
@@ -277,10 +273,7 @@
       "action": "whole",
       "node": "sec_injection",
       "file": "schemas.py",
-      "trigger": "keep-fraction",
-      "kept_tokens": 2752,
-      "whole_tokens": 2775,
-      "kept_fraction": 0.992
+      "trigger": "empty-selection"
     },
     {
       "action": "whole",
@@ -296,9 +289,35 @@
       "node": "sec_injection",
       "file": "services/citation_service.py",
       "trigger": "keep-fraction",
-      "kept_tokens": 3122,
+      "selected": [
+        "_scrape_meta",
+        "cite",
+        "resolve_metadata"
+      ],
+      "kept": [
+        "CitationMeta",
+        "CitationMeta.__init__",
+        "CitationMeta.as_dict",
+        "_clean",
+        "_extract_arxiv_id",
+        "_extract_doi",
+        "_fetch_arxiv",
+        "_fetch_crossref",
+        "_format_author_list_apa",
+        "_format_author_list_mla",
+        "_last_first",
+        "_scrape_meta",
+        "_slug",
+        "cite",
+        "format_apa",
+        "format_bibtex",
+        "format_chicago",
+        "format_mla",
+        "resolve_metadata"
+      ],
+      "kept_tokens": 3159,
       "whole_tokens": 3122,
-      "kept_fraction": 1.0
+      "kept_fraction": 1.012
     },
     {
       "action": "whole",
@@ -318,10 +337,7 @@
       "action": "whole",
       "node": "sec_authinput",
       "file": "schemas.py",
-      "trigger": "keep-fraction",
-      "kept_tokens": 2740,
-      "whole_tokens": 2775,
-      "kept_fraction": 0.987
+      "trigger": "empty-selection"
     },
     {
       "action": "whole",
@@ -329,14 +345,8 @@
       "file": "services/auth_service.py",
       "trigger": "lint-failure",
       "errors": [
-        "imports-lost: 2"
+        "imports-lost: 1"
       ]
-    },
-    {
-      "action": "drop-file-not-in-tree",
-      "trigger": "drop-file-not-in-tree",
-      "node": "synthesize",
-      "file": "main.py"
     },
     {
       "action": "drop-file-not-in-tree",
@@ -348,29 +358,11 @@
       "action": "drop-file-not-in-tree",
       "trigger": "drop-file-not-in-tree",
       "node": "synthesize",
-      "file": "services/ai_service.py"
-    },
-    {
-      "action": "drop-file-not-in-tree",
-      "trigger": "drop-file-not-in-tree",
-      "node": "synthesize",
-      "file": "services/auth_service.py"
-    },
-    {
-      "action": "drop-file-not-in-tree",
-      "trigger": "drop-file-not-in-tree",
-      "node": "synthesize",
-      "file": "services/llm.py"
-    },
-    {
-      "action": "drop-file-not-in-tree",
-      "trigger": "drop-file-not-in-tree",
-      "node": "synthesize",
       "file": "services/search_service.py"
     }
   ],
   "planner_usage": {
-    "input_tokens": 20436,
-    "output_tokens": 4510
+    "input_tokens": 34749,
+    "output_tokens": 4926
   }
 }

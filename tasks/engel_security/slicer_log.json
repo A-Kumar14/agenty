@@ -1,27 +1,11 @@
 {
   "task": "engel_security",
   "protocol": "median-of-odd-samples by (total_sliced_tokens, sample_index); tie-break = lowest index (pre-registered)",
-  "skeleton_truncations": [
-    {
-      "file": "app/api/routes.py",
-      "skeleton_chars": 2758,
-      "cap": 2000
-    },
-    {
-      "file": "app/models.py",
-      "skeleton_chars": 4394,
-      "cap": 2000
-    },
-    {
-      "file": "app/schemas.py",
-      "skeleton_chars": 3478,
-      "cap": 2000
-    }
-  ],
+  "skeleton_truncations": [],
   "samples": [
     {
       "sample": 0,
-      "total_sliced_tokens": 42578,
+      "total_sliced_tokens": 40760,
       "kept_by_file": {
         "recon:app/main.py": [],
         "recon:app/api/routes.py": [],
@@ -33,7 +17,14 @@
         "recon:app/services/vector_service.py": [],
         "recon:app/services/waitlist_email.py": [],
         "sec_secrets:app/core/config.py": [],
-        "sec_secrets:app/api/routes.py": [],
+        "sec_secrets:app/api/routes.py": [
+          "_load_voice_doc_section",
+          "chat_with_ledger",
+          "create_entry",
+          "create_insight",
+          "generate_weekly_insight",
+          "list_entries"
+        ],
         "sec_secrets:app/api/waitlist.py": [],
         "sec_secrets:app/services/waitlist_email.py": [],
         "sec_secrets:app/services/insight_engine.py": [],
@@ -89,7 +80,7 @@
     },
     {
       "sample": 2,
-      "total_sliced_tokens": 42578,
+      "total_sliced_tokens": 41154,
       "kept_by_file": {
         "recon:app/main.py": [],
         "recon:app/api/routes.py": [],
@@ -101,7 +92,14 @@
         "recon:app/services/vector_service.py": [],
         "recon:app/services/waitlist_email.py": [],
         "sec_secrets:app/core/config.py": [],
-        "sec_secrets:app/api/routes.py": [],
+        "sec_secrets:app/api/routes.py": [
+          "_load_voice_doc_section",
+          "auto_tag_entry",
+          "chat_with_ledger",
+          "create_entry",
+          "create_insight",
+          "generate_weekly_insight"
+        ],
         "sec_secrets:app/api/waitlist.py": [],
         "sec_secrets:app/services/waitlist_email.py": [],
         "sec_secrets:app/services/insight_engine.py": [],
@@ -122,9 +120,9 @@
       }
     }
   ],
-  "frozen_index": 1,
-  "frozen_sample": 1,
-  "spread_tokens": 0,
+  "frozen_index": 2,
+  "frozen_sample": 2,
+  "spread_tokens": 1818,
   "decisions": [
     {
       "action": "whole",
@@ -165,6 +163,13 @@
       "node": "recon",
       "file": "app/services/insight_engine.py",
       "trigger": "keep-fraction",
+      "selected": [
+        "build_weekly_insight"
+      ],
+      "kept": [
+        "_build_chains",
+        "build_weekly_insight"
+      ],
       "kept_tokens": 3239,
       "whole_tokens": 3190,
       "kept_fraction": 1.015
@@ -198,10 +203,29 @@
       "whole_tokens": 351
     },
     {
-      "action": "whole",
+      "action": "slice",
+      "trigger": null,
       "node": "sec_secrets",
       "file": "app/api/routes.py",
-      "trigger": "empty-selection"
+      "selected": [
+        "auto_tag_entry",
+        "chat_with_ledger",
+        "create_entry",
+        "create_insight",
+        "generate_weekly_insight"
+      ],
+      "kept": [
+        "_load_voice_doc_section",
+        "auto_tag_entry",
+        "chat_with_ledger",
+        "create_entry",
+        "create_insight",
+        "generate_weekly_insight"
+      ],
+      "kept_tokens": 2677,
+      "whole_tokens": 4101,
+      "kept_fraction": 0.653,
+      "threshold_adjacent": true
     },
     {
       "action": "whole",
@@ -229,6 +253,13 @@
       "node": "sec_secrets",
       "file": "app/services/insight_engine.py",
       "trigger": "keep-fraction",
+      "selected": [
+        "build_weekly_insight"
+      ],
+      "kept": [
+        "_build_chains",
+        "build_weekly_insight"
+      ],
       "kept_tokens": 3239,
       "whole_tokens": 3190,
       "kept_fraction": 1.015
@@ -271,7 +302,17 @@
       "action": "whole",
       "node": "sec_injection",
       "file": "app/services/insight_engine.py",
-      "trigger": "empty-selection"
+      "trigger": "keep-fraction",
+      "selected": [
+        "build_weekly_insight"
+      ],
+      "kept": [
+        "_build_chains",
+        "build_weekly_insight"
+      ],
+      "kept_tokens": 3239,
+      "whole_tokens": 3190,
+      "kept_fraction": 1.015
     },
     {
       "action": "whole",
@@ -326,8 +367,7 @@
       "action": "whole",
       "node": "sec_authinput",
       "file": "app/services/twilio_verify.py",
-      "trigger": "size-floor",
-      "whole_tokens": 428
+      "trigger": "no-choice-default-whole"
     },
     {
       "action": "drop-file-not-in-tree",
@@ -345,11 +385,11 @@
       "action": "drop-file-not-in-tree",
       "trigger": "drop-file-not-in-tree",
       "node": "synthesize",
-      "file": "app/main.py"
+      "file": "app/core/config.py"
     }
   ],
   "planner_usage": {
-    "input_tokens": 16761,
-    "output_tokens": 5696
+    "input_tokens": 21228,
+    "output_tokens": 5112
   }
 }

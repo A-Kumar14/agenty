@@ -1,18 +1,7 @@
 {
   "task": "quarry_refactor",
   "protocol": "median-of-odd-samples by (total_sliced_tokens, sample_index); tie-break = lowest index (pre-registered)",
-  "skeleton_truncations": [
-    {
-      "file": "routers/explore.py",
-      "skeleton_chars": 9336,
-      "cap": 2000
-    },
-    {
-      "file": "services/search_service.py",
-      "skeleton_chars": 2089,
-      "cap": 2000
-    }
-  ],
+  "skeleton_truncations": [],
   "samples": [
     {
       "sample": 0,
@@ -70,7 +59,7 @@
       "file": "routers/explore.py",
       "trigger": "lint-failure",
       "errors": [
-        "imports-lost: 21"
+        "imports-lost: 20"
       ]
     },
     {
@@ -79,7 +68,7 @@
       "file": "services/search_service.py",
       "trigger": "lint-failure",
       "errors": [
-        "imports-lost: 3"
+        "imports-lost: 4"
       ]
     },
     {
@@ -106,7 +95,7 @@
       "file": "routers/explore.py",
       "trigger": "lint-failure",
       "errors": [
-        "imports-lost: 21"
+        "imports-lost: 20"
       ]
     },
     {
@@ -123,7 +112,7 @@
     }
   ],
   "planner_usage": {
-    "input_tokens": 7932,
-    "output_tokens": 1977
+    "input_tokens": 15216,
+    "output_tokens": 1980
   }
 }

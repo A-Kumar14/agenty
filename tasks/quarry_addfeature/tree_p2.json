@@ -112,12 +112,7 @@
         },
         {
           "path": "tests/test_integration.py",
-          "symbols": [
-            "full_pipeline_mocks",
-            "test_pipeline_returns_200",
-            "test_pipeline_scrape_called_with_urls",
-            "test_pipeline_web_search_called_once"
-          ],
+          "symbols": [],
           "reason": "Understand end-to-end flow with real routing; identify what must continue to work (mocked searches, scraping, LLM invocation) [liveness: no static callers found, but may be invoked dynamically (convention); do not assert it is live or dead beyond what its usage shows]"
         }
       ],
