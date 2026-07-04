@@ -397,7 +397,12 @@ def enforce_slices(tree_p: dict, choices: dict[str, list[dict]], repo_root,
             frac = kept_tok / whole_tok if whole_tok else 1.0
             adjacent = SLICE_KEEP_FRACTION / _EST_BIAS < frac < SLICE_KEEP_FRACTION * _EST_BIAS
             if frac > SLICE_KEEP_FRACTION:
+                # selected (raw LLM choice) vs kept (post-closure) is the
+                # Cause-A/B discriminator on a trip: small selected + large kept
+                # = genuine entanglement (closure balloon, honest not-sliceable);
+                # large selected = the LLM wants most of the file
                 entry = {**whole, "trigger": "keep-fraction",
+                         "selected": sorted(selected), "kept": sorted(keep),
                          "kept_tokens": kept_tok, "whole_tokens": whole_tok,
                          "kept_fraction": round(frac, 3)}
                 if adjacent:

@@ -547,7 +547,13 @@ def test_trigger2_keep_fraction_forces_whole(tmp_path):
                                 repo, "security")
     finally:
         S.SLICE_MIN_FILE_TOKENS = old
-    assert any(e["trigger"] == "keep-fraction" for e in log)
+    kf = [e for e in log if e["trigger"] == "keep-fraction"]
+    assert kf
+    # Cause-A/B discriminator (sampling gate): the raw LLM selection and the
+    # post-closure keep-set must both be visible on the trip, so "LLM selected
+    # large" (wants whole) is distinguishable from "small selection, closure
+    # ballooned" (genuine entanglement)
+    assert {"selected", "kept"} <= set(kf[0])
 
 
 def test_hallucinated_symbols_dropped_then_empty_forces_whole(tmp_path):

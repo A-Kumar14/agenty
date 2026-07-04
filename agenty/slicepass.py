@@ -54,7 +54,12 @@ Class.method) from it. Rules:
 - edit_target=true iff the node proposes changes IN that file. When unsure, true.
 """
 
-_SKELETON_CAP = 2000
+# Sampling round 1 (2026-07-03) proved 2000 starves the pass: the biggest real
+# skeleton is 9,336 chars (routers/explore.py) and truncation hit exactly the
+# files slicing targets — the LLM couldn't name unseen symbols and defaulted to
+# whole/select-all. 20000 = 2x headroom over the observed max; the cap stays as
+# a logged safety valve, not an expected code path.
+_SKELETON_CAP = 20000
 
 
 def _render_prompt(tree: dict, task_type: str,
