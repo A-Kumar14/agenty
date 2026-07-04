@@ -582,3 +582,26 @@ def test_missing_choice_defaults_whole(tmp_path):
                if f["path"] == "big.py")
     assert big["symbols"] == []
     assert any(e["trigger"] == "no-choice-default-whole" for e in log)
+
+
+def test_lint_allows_body_level_imports_to_vanish_with_elided_bodies():
+    # round-2 sampling bug: quarry files lazy-import inside function bodies
+    # (17-21 in explore.py); eliding those bodies legitimately removes the
+    # imports. The linter must count MODULE-LEVEL imports only — body-level
+    # losses are the elision working, not a splicing bug.
+    src = (
+        "import os\n"
+        "\n"
+        "def kept(x):\n"
+        "    return x\n"
+        "\n"
+        "def elided(y):\n"
+        "    import json\n"
+        "    from pathlib import Path\n"
+        "    return json.dumps(str(Path(str(y))))\n"
+    )
+    out = render_slice(src, {"kept"})
+    assert "import json" not in out                    # body import elided
+    assert lint_slice(src, out, {"kept"}) == []        # and that is FINE
+    # module-level import loss must still be caught
+    assert lint_slice(src, out.replace("import os\n", ""), {"kept"}) != []

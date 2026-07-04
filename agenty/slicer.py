@@ -273,7 +273,12 @@ def lint_slice(src: str, rendered: str, keep: set[str]) -> list[str]:
     src_tree, out_tree = ast.parse(src), ast.parse(rendered)
 
     def _counts(t):
-        imps = sum(isinstance(n, (ast.Import, ast.ImportFrom)) for n in ast.walk(t))
+        # MODULE-LEVEL only (t.body, not ast.walk): body-level lazy imports
+        # legitimately vanish with elided bodies — counting them force-failed
+        # every quarry explore.py slice in round-2 sampling (17-21 lazy imports
+        # per file). Module-level nodes sit outside every elide span, so their
+        # loss can only be a splicing bug — that's the invariant worth checking.
+        imps = sum(isinstance(n, (ast.Import, ast.ImportFrom)) for n in t.body)
         top_assigns = sum(isinstance(n, (ast.Assign, ast.AnnAssign)) for n in t.body)
         return imps, top_assigns
 
