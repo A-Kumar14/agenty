@@ -605,3 +605,35 @@ def test_lint_allows_body_level_imports_to_vanish_with_elided_bodies():
     assert lint_slice(src, out, {"kept"}) == []        # and that is FINE
     # module-level import loss must still be caught
     assert lint_slice(src, out.replace("import os\n", ""), {"kept"}) != []
+
+
+def test_refactor_goal_named_files_forced_whole_in_non_root_nodes(tmp_path):
+    # round-3 sampling: the LLM set edit_target=false on the files the plan/risk
+    # nodes propose edits IN — a mislabel the old code trusted. Deterministic
+    # backstop: refactor task + file named in the goal + non-root node = whole,
+    # no LLM opinion consulted. Root (recon) may still slice: it analyzes, it
+    # does not propose edits (spec appendix blessed this for engel_refactor).
+    repo = _mk_repo(tmp_path)
+    tree = _tree(task_type="refactor")
+    tree["goal"] = "Refactor the duplicated logic in big.py into one helper."
+    tree["subgoals"].insert(1, {
+        "id": "plan", "description": "propose the refactor", "depends_on": ["n1"],
+        "agent_type": "sonnet",
+        "code_context": [{"path": "big.py", "symbols": [], "reason": "edit site"}],
+        "constraints": []})
+    choices = _choices()                      # n1 (root) slices big.py
+    choices["plan"] = [{"path": "big.py", "mode": "slice", "symbols": ["kept"],
+                        "edit_target": False, "reason": "r"}]   # mislabeled
+    tree2, log = enforce_slices(tree, choices, repo, task_type="refactor")
+    plan_big = next(s for s in tree2["subgoals"] if s["id"] == "plan")["code_context"][0]
+    root_big = next(f for f in tree2["subgoals"][0]["code_context"]
+                    if f["path"] == "big.py")
+    assert plan_big["symbols"] == []          # forced whole despite mislabel
+    assert any(e.get("trigger") == "refactor-goal-named" and e["node"] == "plan"
+               for e in log)
+    assert root_big["symbols"] != []          # root may slice
+    # non-refactor tasks: no such trigger even with the same goal
+    tree_sec = _tree()
+    tree_sec["goal"] = tree["goal"]
+    _, log2 = enforce_slices(tree_sec, _choices(), repo, task_type="security")
+    assert not any(e.get("trigger") == "refactor-goal-named" for e in log2)

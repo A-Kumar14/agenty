@@ -322,6 +322,20 @@ def enforce_slices(tree_p: dict, choices: dict[str, list[dict]], repo_root,
     # as estimate-sensitive, not as clean deterministic ground truth.
     _EST_BIAS = 1.2
 
+    # Refactor backstop (round-3 sampling): the LLM mislabeled edit_target=false
+    # on the very files plan/risk propose edits in; trusting the flag alone let
+    # the edit site get sliced. Files NAMED IN THE GOAL of a refactor task are
+    # edit targets by construction — forced whole in every non-root node, no LLM
+    # opinion consulted. Root nodes analyze rather than propose and may slice
+    # (spec appendix blessed recon-slicing explicitly). Stem match >= 6 chars
+    # mirrors usage_context()'s convention.
+    goal = tree.get("goal", "")
+    roots = {sg["id"] for sg in tree["subgoals"] if not sg["depends_on"]}
+
+    def _goal_named(rel: str) -> bool:
+        stem = rel.rsplit("/", 1)[-1][:-3]
+        return rel in goal or (len(stem) >= 6 and stem in goal)
+
     for sg in tree["subgoals"]:
         if sg["id"].startswith("xctx_"):
             # D1 cross-context judge nodes hold definition + usage together so
@@ -365,6 +379,10 @@ def enforce_slices(tree_p: dict, choices: dict[str, list[dict]], repo_root,
                     entry["threshold_adjacent"] = True
                 ref["symbols"] = []
                 log.append(entry)
+                continue
+            if task_type == "refactor" and sg["id"] not in roots and _goal_named(rel):
+                ref["symbols"] = []
+                log.append({**whole, "trigger": "refactor-goal-named"})
                 continue
             if task_type == "refactor" and choice.get("edit_target"):
                 ref["symbols"] = []
