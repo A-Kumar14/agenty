@@ -20,18 +20,25 @@ needs it moved to structural detection first: AST-level judgment of whether a
 proposal adds/removes a call to a validation function, changes a default, alters a
 guard. Until then, gate verdicts require the manual-agreement axis, always.
 
-## 2. The residual cost gap is file-selection — a different lever, and maybe not worth pulling
+## 2. File-deselection: DECIDED (2026-07-04) — not built, parked behind a real-task trigger
 
-engel_refactor is the standing evidence: M2 selected exactly the right symbols and
-the residual over-scope survived because it is **extra files** (recon's three service
-files), not within-file bulk. A future milestone targeting it would be
-file-DEselection, not better slicing.
+engel_refactor is the standing evidence that the residual over-scope is
+**file-selection** (extra files in recon), not within-file bulk. Decision, made
+deliberately: **do not build the deselection milestone.** Reasons of record:
 
-Honest framing before anyone builds that: the curation thesis is proven (Phase 0
-human, M1 machine-quality, M2 machine-cost-where-local). The remaining gap is one
-task losing the 25% cost bar vs A at 22.9%. Diminishing returns are a real
-possibility, and "the thesis holds; further cost tuning is out of scope" is a
-legitimate stopping point. Decide deliberately, not by momentum.
+- The gap is one task, one bar, 2.1 points (22.9% vs 25%) — a full milestone (new
+  lever, new failure modes, new sampling gate) to move one directional number.
+- Deselection lacks slicing's safety floor. Elide-form degrades a bad cut to
+  "signature visible"; dropping a file is binary and invisible — the entire
+  removal-blindness defense would need rebuilding for a *weaker* guarantee.
+- The thesis is proven on all three legs (Phase 0 human, M1 machine-quality, M2
+  machine-cost-where-local). Deselection closes a gap; it proves nothing new. And
+  the write-up is *stronger* with the gap left in: a deliberately-scoped-out
+  limitation is evidence of understanding the envelope, not a hole.
+
+**Un-park trigger, pre-committed:** a *real* task (not the frozen test set) where
+file-over-selection blows the cost budget materially — not by ~2 points. Until that
+exists, the lever stays parked. Do not build it speculatively.
 
 ## Carried items (unchanged)
 
