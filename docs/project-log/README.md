@@ -19,7 +19,8 @@ Last updated: 2026-07-02.
 | [05-data.md](05-data.md) | ALL numeric results in one place (cost + quality, every arm, every task) |
 | [06-artifacts-map.md](06-artifacts-map.md) | Where every file, run artifact, and code module lives |
 | [07-timeline.md](07-timeline.md) | Chronological log of what happened when |
-| [08-open-items.md](08-open-items.md) | Carried-forward items and the next step (milestone 2) |
+| [08-open-items.md](08-open-items.md) | Carried-forward items post-M2 (gate upgrade, file-deselection question) |
+| [09-milestone2.md](09-milestone2.md) | Phase 1 Milestone 2 — symbol slicing: mechanism finding, PASS verdict, all numbers |
 
 ## The one-paragraph version
 
@@ -30,7 +31,9 @@ match "dump everything" quality at lower cost? **Phase 0** proved it does, using
 to curate (5/6 clean wins). **Phase 1** is automating the curation with a planner;
 milestone 1 showed the planner reproduces the *quality* but over-scopes on *cost* (a
 qualified pass), and along the way surfaced and fixed a task-boundary bug. **Milestone 2**
-(symbol-level slicing to cut the over-scope) is next.
+(symbol-level slicing) PASSED its frozen bar: 21% aggregate execution-token cut with
+quality not degraded — by cutting hard where a task's relevant code is localized and
+honestly refusing where whole-file reasoning is needed. The conditional is the finding.
 
 ## Relationship to other docs
 

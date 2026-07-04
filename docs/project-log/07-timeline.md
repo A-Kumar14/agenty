@@ -43,8 +43,21 @@ history on branch `phase0-slice` is the fine-grained record).
     deterministic task_type-gated fix + pre-registered bar (`9fdadb5`). Verification
     **passes**: quarry 5/5, engel 3/3 (`f50f06a`).
 
+15. **Milestone 2 design + build** (2026-07-02/03): spec with pre-registered bar, twice
+    reviewed (`46e2ef2`→`521dc32`); TDD build with two hard gates — closure took 3 review
+    rounds (inheritance/self-call/diamond, `aca1bca`→`a251a2a`), final review caught the
+    P2 arm dispatch blocker (`3d7c867`).
+16. **M2 sampling gate** (2026-07-03/04): four slice-pass rounds (~$0.96) caught skeleton
+    starvation (`9acb608`), lint body-import miscount (`05de4cc`), edit_target mislabel →
+    goal-named backstop (`999d039`). Round 4 frozen (`484416b`).
+17. **M2 execution + verdict** (2026-07-04): pre-registration committed before spend
+    (`4efe789`); 12 cells ($3.41); blind grades (`dbabec6`). **PASS**: gated task 33.7%
+    below A, aggregate 21.0% execution-token cut, quality not degraded, criticals 3/3,
+    gate 2/3 + 1 eyeballed false positive. Finding: slicing is a selection-locality
+    lever. See [09-milestone2.md](09-milestone2.md).
+
 ## Next
 
-15. **Milestone 2** — symbol-level slicing to cut the planner's over-scope without losing
-    the reproduced quality; must keep `behavior_gate` green. See
-    [08-open-items.md](08-open-items.md).
+18. **Open**: behavior_gate regex→structural upgrade (prereq for unattended use);
+    file-deselection question — decide whether the residual gap is worth another
+    milestone or the thesis is proven and done. See [08-open-items.md](08-open-items.md).

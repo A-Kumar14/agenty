@@ -76,6 +76,23 @@ Quarry's *weakest*-contrast task, so its cost wins are the least-headroom wins.
   separately, never mixed into execution cost).
 - Refactor-fix verification (8 cells + 2 re-plans): ~$3.
 
+## Milestone 2 (P2, sliced) — measured execution tokens, 2026-07-04
+
+| task | P2 median tok | vs M1-P | vs A | P2 band | M1-P band |
+|---|---|---|---|---|---|
+| engel_addfeature | 33,690 | −23.8% | −33.7% | 100% | 78–100% |
+| engel_refactor | 36,957 (P2 ≡ P, carried) | 0 | −22.9% | carried | 100% |
+| engel_security | 73,828 (P2 ≡ P, carried) | 0 | −42% | carried | 67–75% |
+| quarry_addfeature | 83,271 | −42.1% | −57.9% | 100% | 88–100% |
+| quarry_refactor | 73,438 | −16.2% | −61.3% | 100% (non-evid) | 38–100% |
+| quarry_security | 154,764 | −18.9% | −49.6% | 80–90% | 70–80% |
+
+**Aggregate: 21.0%** execution-token cut (455,948 vs 577,427). Criticals 3/3 on all
+executed tasks. Gate: engel_addfeature (the gated task) 33.7% below A vs 25% bar —
+PASS. Band rises are grader-variance range, not slicing-caused improvement. Full
+narrative + method notes: [09-milestone2.md](09-milestone2.md). Spend: sampling
+$0.96 (4 rounds), execution $3.41, grading ~$0.5.
+
 ## Data-confidence flags
 
 - All **Quarry** keys are `complete:false` — recall numbers lower-confidence by design.
