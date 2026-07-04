@@ -9,12 +9,17 @@
       "code_context": [
         {
           "path": "services/search_service.py",
-          "symbols": [],
+          "symbols": [
+            "_scrape_one"
+          ],
           "reason": "Contains _scrape_one() which fetches URL with trafilatura + extract logic and truncates at 2000 chars"
         },
         {
           "path": "routers/explore.py",
-          "symbols": [],
+          "symbols": [
+            "SummarizeRequest",
+            "explore_summarize_source"
+          ],
           "reason": "Contains summarize-source handler with trafilatura.fetch_url + extract logic truncated at 6000 chars; examine how safe-URL guard differs from search_service"
         }
       ],
@@ -34,12 +39,19 @@
       "code_context": [
         {
           "path": "services/search_service.py",
-          "symbols": [],
+          "symbols": [
+            "_scrape_one",
+            "is_safe_url",
+            "sanitize_scraped_content"
+          ],
           "reason": "Understand current _scrape_one implementation, its trafilatura usage, truncation, and is_safe_url guard to propose extraction target"
         },
         {
           "path": "routers/explore.py",
-          "symbols": [],
+          "symbols": [
+            "SummarizeRequest",
+            "explore_summarize_source"
+          ],
           "reason": "Understand summarize-source endpoint's fetch+extract pattern and truncation to inform helper parameterization"
         }
       ],
@@ -59,12 +71,18 @@
       "code_context": [
         {
           "path": "services/search_service.py",
-          "symbols": [],
+          "symbols": [
+            "_scrape_one",
+            "is_safe_url"
+          ],
           "reason": "Verify truncation length (2000), is_safe_url guard application, error handling in _scrape_one to identify behavior preservation constraints"
         },
         {
           "path": "routers/explore.py",
-          "symbols": [],
+          "symbols": [
+            "SummarizeRequest",
+            "explore_summarize_source"
+          ],
           "reason": "Verify truncation length (6000) and absence of safe-URL guard in summarize-source to identify risk of silent behavior changes"
         }
       ],

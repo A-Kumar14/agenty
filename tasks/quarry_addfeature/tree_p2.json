@@ -9,7 +9,16 @@
       "code_context": [
         {
           "path": "routers/explore.py",
-          "symbols": [],
+          "symbols": [
+            "_build_user_context",
+            "_check_query_rate",
+            "explore_news",
+            "explore_outline",
+            "explore_research",
+            "explore_search",
+            "explore_search_sources",
+            "explore_trending_news"
+          ],
           "reason": "Maps all /explore/* endpoints that fetch user/source URLs (search, news, research, outline, search-sources)"
         },
         {
@@ -19,17 +28,31 @@
         },
         {
           "path": "services/search_service.py",
-          "symbols": [],
+          "symbols": [
+            "_decode_html_entities",
+            "_scrape_one",
+            "is_safe_url",
+            "scrape_urls",
+            "web_search"
+          ],
           "reason": "Core scraper: web_search, scrape_urls, and is_safe_url (SSRF guard); shows all URL-fetch points"
         },
         {
           "path": "services/ai_service.py",
-          "symbols": [],
+          "symbols": [
+            "decompose_query",
+            "retrieve",
+            "retrieve_deep"
+          ],
           "reason": "Retrieval orchestration: decompose_query, retrieve, retrieve_deep; shows how sources flow through the pipeline"
         },
         {
           "path": "services/auth_service.py",
-          "symbols": [],
+          "symbols": [
+            "_jwt_expire_days",
+            "_jwt_secret",
+            "is_auth_enabled"
+          ],
           "reason": "Config/env reading patterns: _jwt_secret, _jwt_expire_days, is_auth_enabled; shows env-read pattern for reference"
         },
         {
@@ -53,17 +76,33 @@
       "code_context": [
         {
           "path": "routers/explore.py",
-          "symbols": [],
+          "symbols": [
+            "_build_user_context",
+            "_check_query_rate",
+            "explore_news",
+            "explore_outline",
+            "explore_research",
+            "explore_search"
+          ],
           "reason": "Target endpoints for allowlist check insertion; identify where to intercept fetch calls before search_service is invoked"
         },
         {
           "path": "services/search_service.py",
-          "symbols": [],
+          "symbols": [
+            "_decode_html_entities",
+            "_scrape_one",
+            "is_safe_url",
+            "scrape_urls",
+            "web_search"
+          ],
           "reason": "Inspect web_search and scrape_urls signatures to design check point; propose where allowlist validation fits"
         },
         {
           "path": "services/auth_service.py",
-          "symbols": [],
+          "symbols": [
+            "_jwt_expire_days",
+            "_jwt_secret"
+          ],
           "reason": "Model for env/config reading (lazy evaluation at call time); design similar pattern for trusted-domain config loading"
         },
         {
@@ -87,17 +126,35 @@
       "code_context": [
         {
           "path": "services/search_service.py",
-          "symbols": [],
+          "symbols": [
+            "_decode_html_entities",
+            "_scrape_one",
+            "is_safe_url",
+            "scrape_urls",
+            "web_search"
+          ],
           "reason": "Identify all code paths that fetch URLs (web_search, scrape_urls, is_safe_url); ensure allowlist doesn't break existing SSRF guards"
         },
         {
           "path": "routers/explore.py",
-          "symbols": [],
+          "symbols": [
+            "_build_user_context",
+            "_check_query_rate",
+            "explore_news",
+            "explore_outline",
+            "explore_related",
+            "explore_research",
+            "explore_search",
+            "explore_search_sources"
+          ],
           "reason": "Identify all endpoints that trigger fetches; ensure safe default (what happens if allowlist is empty or misconfigured)"
         },
         {
           "path": "services/ai_service.py",
-          "symbols": [],
+          "symbols": [
+            "retrieve",
+            "retrieve_deep"
+          ],
           "reason": "Trace how fetched sources flow through retrieval; identify response shapes and metadata that must be preserved"
         },
         {
@@ -112,7 +169,11 @@
         },
         {
           "path": "tests/test_integration.py",
-          "symbols": [],
+          "symbols": [
+            "full_pipeline_mocks",
+            "test_pipeline_returns_200",
+            "test_pipeline_stream_has_sources_event"
+          ],
           "reason": "Understand end-to-end flow with real routing; identify what must continue to work (mocked searches, scraping, LLM invocation) [liveness: no static callers found, but may be invoked dynamically (convention); do not assert it is live or dead beyond what its usage shows]"
         }
       ],

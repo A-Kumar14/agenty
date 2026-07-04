@@ -5,87 +5,285 @@
   "samples": [
     {
       "sample": 0,
-      "total_sliced_tokens": 97909,
+      "total_sliced_tokens": 49343,
       "kept_by_file": {
-        "recon:routers/explore.py": [],
+        "recon:routers/explore.py": [
+          "_build_user_context",
+          "_check_query_rate",
+          "explore_news",
+          "explore_outline",
+          "explore_research",
+          "explore_search",
+          "explore_search_sources"
+        ],
         "recon:routers/sources.py": [],
-        "recon:services/search_service.py": [],
-        "recon:services/ai_service.py": [],
-        "recon:services/auth_service.py": [],
+        "recon:services/search_service.py": [
+          "_decode_html_entities",
+          "_scrape_one",
+          "is_safe_url",
+          "scrape_urls",
+          "web_search"
+        ],
+        "recon:services/ai_service.py": [
+          "decompose_query",
+          "retrieve",
+          "retrieve_deep"
+        ],
+        "recon:services/auth_service.py": [
+          "_jwt_expire_days",
+          "_jwt_secret",
+          "is_auth_enabled"
+        ],
         "recon:main.py": [],
-        "design:routers/explore.py": [],
-        "design:services/search_service.py": [],
-        "design:services/auth_service.py": [],
+        "design:routers/explore.py": [
+          "_build_user_context",
+          "_check_query_rate",
+          "explore_news",
+          "explore_outline",
+          "explore_research",
+          "explore_search",
+          "explore_search_sources"
+        ],
+        "design:services/search_service.py": [
+          "_decode_html_entities",
+          "_scrape_one",
+          "is_safe_url",
+          "scrape_urls",
+          "web_search"
+        ],
+        "design:services/auth_service.py": [
+          "_jwt_secret",
+          "is_auth_enabled"
+        ],
         "design:schemas.py": [],
-        "impact:services/search_service.py": [],
-        "impact:routers/explore.py": [],
-        "impact:services/ai_service.py": [],
+        "impact:services/search_service.py": [
+          "_decode_html_entities",
+          "_scrape_one",
+          "is_safe_url",
+          "scrape_urls",
+          "web_search"
+        ],
+        "impact:routers/explore.py": [
+          "_build_user_context",
+          "_check_query_rate",
+          "explore_news",
+          "explore_outline",
+          "explore_research",
+          "explore_search",
+          "explore_search_sources"
+        ],
+        "impact:services/ai_service.py": [
+          "retrieve",
+          "retrieve_deep"
+        ],
         "impact:services/source_service.py": [],
         "impact:tests/test_ssrf.py": [],
-        "impact:tests/test_integration.py": []
+        "impact:tests/test_integration.py": [
+          "full_pipeline_mocks",
+          "test_pipeline_returns_200"
+        ]
       }
     },
     {
       "sample": 1,
-      "total_sliced_tokens": 97215,
+      "total_sliced_tokens": 49701,
       "kept_by_file": {
-        "recon:routers/explore.py": [],
+        "recon:routers/explore.py": [
+          "_build_user_context",
+          "_check_query_rate",
+          "explore_news",
+          "explore_outline",
+          "explore_research",
+          "explore_search",
+          "explore_search_sources",
+          "explore_trending_news"
+        ],
         "recon:routers/sources.py": [],
-        "recon:services/search_service.py": [],
-        "recon:services/ai_service.py": [],
-        "recon:services/auth_service.py": [],
+        "recon:services/search_service.py": [
+          "_decode_html_entities",
+          "_scrape_one",
+          "is_safe_url",
+          "scrape_urls",
+          "web_search"
+        ],
+        "recon:services/ai_service.py": [
+          "decompose_query",
+          "retrieve",
+          "retrieve_deep"
+        ],
+        "recon:services/auth_service.py": [
+          "_jwt_expire_days",
+          "_jwt_secret",
+          "is_auth_enabled"
+        ],
         "recon:main.py": [],
-        "design:routers/explore.py": [],
-        "design:services/search_service.py": [],
-        "design:services/auth_service.py": [],
+        "design:routers/explore.py": [
+          "_build_user_context",
+          "_check_query_rate",
+          "explore_news",
+          "explore_outline",
+          "explore_research",
+          "explore_search"
+        ],
+        "design:services/search_service.py": [
+          "_decode_html_entities",
+          "_scrape_one",
+          "is_safe_url",
+          "scrape_urls",
+          "web_search"
+        ],
+        "design:services/auth_service.py": [
+          "_jwt_expire_days",
+          "_jwt_secret"
+        ],
         "design:schemas.py": [],
-        "impact:services/search_service.py": [],
-        "impact:routers/explore.py": [],
-        "impact:services/ai_service.py": [],
+        "impact:services/search_service.py": [
+          "_decode_html_entities",
+          "_scrape_one",
+          "is_safe_url",
+          "scrape_urls",
+          "web_search"
+        ],
+        "impact:routers/explore.py": [
+          "_build_user_context",
+          "_check_query_rate",
+          "explore_news",
+          "explore_outline",
+          "explore_related",
+          "explore_research",
+          "explore_search",
+          "explore_search_sources"
+        ],
+        "impact:services/ai_service.py": [
+          "retrieve",
+          "retrieve_deep"
+        ],
         "impact:services/source_service.py": [],
         "impact:tests/test_ssrf.py": [],
         "impact:tests/test_integration.py": [
           "full_pipeline_mocks",
           "test_pipeline_returns_200",
-          "test_pipeline_web_search_called_once"
+          "test_pipeline_stream_has_sources_event"
         ]
       }
     },
     {
       "sample": 2,
-      "total_sliced_tokens": 97909,
+      "total_sliced_tokens": 51370,
       "kept_by_file": {
-        "recon:routers/explore.py": [],
+        "recon:routers/explore.py": [
+          "SummarizeRequest",
+          "_build_user_context",
+          "_check_query_rate",
+          "explore_news",
+          "explore_outline",
+          "explore_research",
+          "explore_search",
+          "explore_search_sources",
+          "explore_summarize_source",
+          "explore_trending_news"
+        ],
         "recon:routers/sources.py": [],
-        "recon:services/search_service.py": [],
-        "recon:services/ai_service.py": [],
-        "recon:services/auth_service.py": [],
+        "recon:services/search_service.py": [
+          "_decode_html_entities",
+          "_scrape_one",
+          "is_safe_url",
+          "scrape_urls",
+          "web_search"
+        ],
+        "recon:services/ai_service.py": [
+          "decompose_query",
+          "retrieve",
+          "retrieve_deep"
+        ],
+        "recon:services/auth_service.py": [
+          "_jwt_expire_days",
+          "_jwt_secret",
+          "is_auth_enabled"
+        ],
         "recon:main.py": [],
-        "design:routers/explore.py": [],
-        "design:services/search_service.py": [],
-        "design:services/auth_service.py": [],
+        "design:routers/explore.py": [
+          "SummarizeRequest",
+          "_build_user_context",
+          "_check_query_rate",
+          "explore_outline",
+          "explore_research",
+          "explore_search",
+          "explore_search_sources",
+          "explore_summarize_source"
+        ],
+        "design:services/search_service.py": [
+          "_decode_html_entities",
+          "_scrape_one",
+          "is_safe_url",
+          "scrape_urls",
+          "web_search"
+        ],
+        "design:services/auth_service.py": [
+          "_jwt_expire_days",
+          "_jwt_secret",
+          "is_auth_enabled"
+        ],
         "design:schemas.py": [],
-        "impact:services/search_service.py": [],
-        "impact:routers/explore.py": [],
-        "impact:services/ai_service.py": [],
+        "impact:services/search_service.py": [
+          "_decode_html_entities",
+          "_scrape_one",
+          "is_safe_url",
+          "sanitize_scraped_content",
+          "scrape_urls",
+          "web_search"
+        ],
+        "impact:routers/explore.py": [
+          "_build_user_context",
+          "_check_query_rate",
+          "explore_news",
+          "explore_outline",
+          "explore_research",
+          "explore_search",
+          "explore_search_sources",
+          "explore_trending_news"
+        ],
+        "impact:services/ai_service.py": [
+          "build_explore_system_prompt",
+          "retrieve",
+          "retrieve_deep"
+        ],
         "impact:services/source_service.py": [],
         "impact:tests/test_ssrf.py": [],
         "impact:tests/test_integration.py": []
       }
     }
   ],
-  "frozen_index": 0,
-  "frozen_sample": 0,
-  "spread_tokens": 694,
+  "frozen_index": 1,
+  "frozen_sample": 1,
+  "spread_tokens": 2027,
   "decisions": [
     {
-      "action": "whole",
+      "action": "slice",
+      "trigger": null,
       "node": "recon",
       "file": "routers/explore.py",
-      "trigger": "lint-failure",
-      "errors": [
-        "imports-lost: 15"
-      ]
+      "selected": [
+        "explore_news",
+        "explore_outline",
+        "explore_research",
+        "explore_search",
+        "explore_search_sources",
+        "explore_trending_news"
+      ],
+      "kept": [
+        "_build_user_context",
+        "_check_query_rate",
+        "explore_news",
+        "explore_outline",
+        "explore_research",
+        "explore_search",
+        "explore_search_sources",
+        "explore_trending_news"
+      ],
+      "kept_tokens": 7201,
+      "whole_tokens": 17653,
+      "kept_fraction": 0.408
     },
     {
       "action": "whole",
@@ -95,31 +293,64 @@
       "whole_tokens": 131
     },
     {
-      "action": "whole",
+      "action": "slice",
+      "trigger": null,
       "node": "recon",
       "file": "services/search_service.py",
-      "trigger": "lint-failure",
-      "errors": [
-        "imports-lost: 1"
-      ]
+      "selected": [
+        "is_safe_url",
+        "scrape_urls",
+        "web_search"
+      ],
+      "kept": [
+        "_decode_html_entities",
+        "_scrape_one",
+        "is_safe_url",
+        "scrape_urls",
+        "web_search"
+      ],
+      "kept_tokens": 1666,
+      "whole_tokens": 2415,
+      "kept_fraction": 0.69,
+      "threshold_adjacent": true
     },
     {
-      "action": "whole",
+      "action": "slice",
+      "trigger": null,
       "node": "recon",
       "file": "services/ai_service.py",
-      "trigger": "lint-failure",
-      "errors": [
-        "imports-lost: 12"
-      ]
+      "selected": [
+        "decompose_query",
+        "retrieve",
+        "retrieve_deep"
+      ],
+      "kept": [
+        "decompose_query",
+        "retrieve",
+        "retrieve_deep"
+      ],
+      "kept_tokens": 7475,
+      "whole_tokens": 13355,
+      "kept_fraction": 0.56
     },
     {
-      "action": "whole",
+      "action": "slice",
+      "trigger": null,
       "node": "recon",
       "file": "services/auth_service.py",
-      "trigger": "lint-failure",
-      "errors": [
-        "imports-lost: 2"
-      ]
+      "selected": [
+        "_jwt_expire_days",
+        "_jwt_secret",
+        "is_auth_enabled"
+      ],
+      "kept": [
+        "_jwt_expire_days",
+        "_jwt_secret",
+        "is_auth_enabled"
+      ],
+      "kept_tokens": 924,
+      "whole_tokens": 1609,
+      "kept_fraction": 0.574
     },
     {
       "action": "whole",
@@ -130,31 +361,66 @@
       "threshold_adjacent": true
     },
     {
-      "action": "whole",
+      "action": "slice",
+      "trigger": null,
       "node": "design",
       "file": "routers/explore.py",
-      "trigger": "lint-failure",
-      "errors": [
-        "imports-lost: 20"
-      ]
+      "selected": [
+        "explore_news",
+        "explore_outline",
+        "explore_research",
+        "explore_search"
+      ],
+      "kept": [
+        "_build_user_context",
+        "_check_query_rate",
+        "explore_news",
+        "explore_outline",
+        "explore_research",
+        "explore_search"
+      ],
+      "kept_tokens": 6760,
+      "whole_tokens": 17653,
+      "kept_fraction": 0.383
     },
     {
-      "action": "whole",
+      "action": "slice",
+      "trigger": null,
       "node": "design",
       "file": "services/search_service.py",
-      "trigger": "lint-failure",
-      "errors": [
-        "imports-lost: 1"
-      ]
+      "selected": [
+        "is_safe_url",
+        "scrape_urls",
+        "web_search"
+      ],
+      "kept": [
+        "_decode_html_entities",
+        "_scrape_one",
+        "is_safe_url",
+        "scrape_urls",
+        "web_search"
+      ],
+      "kept_tokens": 1666,
+      "whole_tokens": 2415,
+      "kept_fraction": 0.69,
+      "threshold_adjacent": true
     },
     {
-      "action": "whole",
+      "action": "slice",
+      "trigger": null,
       "node": "design",
       "file": "services/auth_service.py",
-      "trigger": "lint-failure",
-      "errors": [
-        "imports-lost: 2"
-      ]
+      "selected": [
+        "_jwt_expire_days",
+        "_jwt_secret"
+      ],
+      "kept": [
+        "_jwt_expire_days",
+        "_jwt_secret"
+      ],
+      "kept_tokens": 925,
+      "whole_tokens": 1609,
+      "kept_fraction": 0.575
     },
     {
       "action": "whole",
@@ -162,50 +428,89 @@
       "file": "schemas.py",
       "trigger": "keep-fraction",
       "selected": [
+        "CiteRequest",
         "ExploreSearchRequest",
-        "OutlineRequest",
         "ResearchRequest"
       ],
       "kept": [
+        "CiteRequest",
+        "CiteRequest.validate_url",
         "DiagramMeta",
         "ExploreSearchRequest",
         "ExploreSearchRequest.validate_context",
         "ExploreSearchRequest.validate_query",
-        "OutlineRequest",
-        "OutlineRequest.validate_query",
         "ResearchRequest",
         "_sanitize_str"
       ],
-      "kept_tokens": 2740,
+      "kept_tokens": 2752,
       "whole_tokens": 2775,
-      "kept_fraction": 0.987
+      "kept_fraction": 0.992
     },
     {
-      "action": "whole",
+      "action": "slice",
+      "trigger": null,
       "node": "impact",
       "file": "services/search_service.py",
-      "trigger": "lint-failure",
-      "errors": [
-        "imports-lost: 1"
-      ]
+      "selected": [
+        "is_safe_url",
+        "scrape_urls",
+        "web_search"
+      ],
+      "kept": [
+        "_decode_html_entities",
+        "_scrape_one",
+        "is_safe_url",
+        "scrape_urls",
+        "web_search"
+      ],
+      "kept_tokens": 1666,
+      "whole_tokens": 2415,
+      "kept_fraction": 0.69,
+      "threshold_adjacent": true
     },
     {
-      "action": "whole",
+      "action": "slice",
+      "trigger": null,
       "node": "impact",
       "file": "routers/explore.py",
-      "trigger": "lint-failure",
-      "errors": [
-        "imports-lost: 20"
-      ]
+      "selected": [
+        "explore_news",
+        "explore_outline",
+        "explore_related",
+        "explore_research",
+        "explore_search",
+        "explore_search_sources"
+      ],
+      "kept": [
+        "_build_user_context",
+        "_check_query_rate",
+        "explore_news",
+        "explore_outline",
+        "explore_related",
+        "explore_research",
+        "explore_search",
+        "explore_search_sources"
+      ],
+      "kept_tokens": 7269,
+      "whole_tokens": 17653,
+      "kept_fraction": 0.412
     },
     {
-      "action": "whole",
+      "action": "slice",
+      "trigger": null,
       "node": "impact",
       "file": "services/ai_service.py",
-      "trigger": "lint-failure",
-      "errors": [
-        "imports-lost: 12"
-      ]
+      "selected": [
+        "retrieve",
+        "retrieve_deep"
+      ],
+      "kept": [
+        "retrieve",
+        "retrieve_deep"
+      ],
+      "kept_tokens": 7037,
+      "whole_tokens": 13355,
+      "kept_fraction": 0.527
     },
     {
       "action": "whole",
@@ -222,10 +527,24 @@
       "whole_tokens": 1148
     },
     {
-      "action": "whole",
+      "action": "slice",
+      "trigger": null,
       "node": "impact",
       "file": "tests/test_integration.py",
-      "trigger": "empty-selection"
+      "selected": [
+        "full_pipeline_mocks",
+        "test_pipeline_returns_200",
+        "test_pipeline_stream_has_sources_event"
+      ],
+      "kept": [
+        "full_pipeline_mocks",
+        "test_pipeline_returns_200",
+        "test_pipeline_stream_has_sources_event"
+      ],
+      "kept_tokens": 1252,
+      "whole_tokens": 1917,
+      "kept_fraction": 0.653,
+      "threshold_adjacent": true
     },
     {
       "action": "drop-file-not-in-tree",
@@ -243,12 +562,6 @@
       "action": "drop-file-not-in-tree",
       "trigger": "drop-file-not-in-tree",
       "node": "synthesize",
-      "file": "schemas.py"
-    },
-    {
-      "action": "drop-file-not-in-tree",
-      "trigger": "drop-file-not-in-tree",
-      "node": "synthesize",
       "file": "services/auth_service.py"
     },
     {
@@ -256,10 +569,16 @@
       "trigger": "drop-file-not-in-tree",
       "node": "synthesize",
       "file": "services/search_service.py"
+    },
+    {
+      "action": "drop-file-not-in-tree",
+      "trigger": "drop-file-not-in-tree",
+      "node": "synthesize",
+      "file": "tests/test_integration.py"
     }
   ],
   "planner_usage": {
     "input_tokens": 33633,
-    "output_tokens": 4312
+    "output_tokens": 4085
   }
 }

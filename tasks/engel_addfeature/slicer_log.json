@@ -210,12 +210,6 @@
       "action": "drop-file-not-in-tree",
       "trigger": "drop-file-not-in-tree",
       "node": "synthesize",
-      "file": "app/core/config.py"
-    },
-    {
-      "action": "drop-file-not-in-tree",
-      "trigger": "drop-file-not-in-tree",
-      "node": "synthesize",
       "file": "app/models.py"
     },
     {
@@ -227,6 +221,6 @@
   ],
   "planner_usage": {
     "input_tokens": 17151,
-    "output_tokens": 2597
+    "output_tokens": 2576
   }
 }

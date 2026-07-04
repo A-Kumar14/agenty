@@ -5,98 +5,196 @@
   "samples": [
     {
       "sample": 0,
-      "total_sliced_tokens": 60204,
+      "total_sliced_tokens": 21510,
       "kept_by_file": {
-        "recon:services/search_service.py": [],
-        "recon:routers/explore.py": [],
-        "plan:services/search_service.py": [],
-        "plan:routers/explore.py": [],
-        "risk:services/search_service.py": [],
-        "risk:routers/explore.py": []
+        "recon:services/search_service.py": [
+          "_scrape_one"
+        ],
+        "recon:routers/explore.py": [
+          "SummarizeRequest",
+          "explore_summarize_source"
+        ],
+        "plan:services/search_service.py": [
+          "_scrape_one",
+          "is_safe_url",
+          "sanitize_scraped_content"
+        ],
+        "plan:routers/explore.py": [
+          "SummarizeRequest",
+          "explore_summarize_source"
+        ],
+        "risk:services/search_service.py": [
+          "_scrape_one",
+          "is_safe_url"
+        ],
+        "risk:routers/explore.py": [
+          "SummarizeRequest",
+          "explore_summarize_source"
+        ]
       }
     },
     {
       "sample": 1,
-      "total_sliced_tokens": 60204,
+      "total_sliced_tokens": 21510,
       "kept_by_file": {
-        "recon:services/search_service.py": [],
-        "recon:routers/explore.py": [],
-        "plan:services/search_service.py": [],
-        "plan:routers/explore.py": [],
-        "risk:services/search_service.py": [],
-        "risk:routers/explore.py": []
+        "recon:services/search_service.py": [
+          "_scrape_one"
+        ],
+        "recon:routers/explore.py": [
+          "SummarizeRequest",
+          "explore_summarize_source"
+        ],
+        "plan:services/search_service.py": [
+          "_scrape_one",
+          "is_safe_url",
+          "sanitize_scraped_content"
+        ],
+        "plan:routers/explore.py": [
+          "SummarizeRequest",
+          "explore_summarize_source"
+        ],
+        "risk:services/search_service.py": [
+          "_scrape_one",
+          "is_safe_url"
+        ],
+        "risk:routers/explore.py": [
+          "SummarizeRequest",
+          "explore_summarize_source"
+        ]
       }
     },
     {
       "sample": 2,
-      "total_sliced_tokens": 60204,
+      "total_sliced_tokens": 21496,
       "kept_by_file": {
-        "recon:services/search_service.py": [],
-        "recon:routers/explore.py": [],
-        "plan:services/search_service.py": [],
-        "plan:routers/explore.py": [],
-        "risk:services/search_service.py": [],
-        "risk:routers/explore.py": []
+        "recon:services/search_service.py": [
+          "_scrape_one"
+        ],
+        "recon:routers/explore.py": [
+          "SummarizeRequest",
+          "explore_summarize_source"
+        ],
+        "plan:services/search_service.py": [
+          "_scrape_one",
+          "is_safe_url"
+        ],
+        "plan:routers/explore.py": [
+          "SummarizeRequest",
+          "explore_summarize_source"
+        ],
+        "risk:services/search_service.py": [
+          "_scrape_one",
+          "is_safe_url"
+        ],
+        "risk:routers/explore.py": [
+          "SummarizeRequest",
+          "explore_summarize_source"
+        ]
       }
     }
   ],
-  "frozen_index": 1,
-  "frozen_sample": 1,
-  "spread_tokens": 0,
+  "frozen_index": 0,
+  "frozen_sample": 0,
+  "spread_tokens": 14,
   "decisions": [
     {
-      "action": "whole",
+      "action": "slice",
+      "trigger": null,
       "node": "recon",
       "file": "services/search_service.py",
-      "trigger": "lint-failure",
-      "errors": [
-        "imports-lost: 4"
-      ]
+      "selected": [
+        "_scrape_one"
+      ],
+      "kept": [
+        "_scrape_one"
+      ],
+      "kept_tokens": 1215,
+      "whole_tokens": 2415,
+      "kept_fraction": 0.503
     },
     {
-      "action": "whole",
+      "action": "slice",
+      "trigger": null,
       "node": "recon",
       "file": "routers/explore.py",
-      "trigger": "lint-failure",
-      "errors": [
-        "imports-lost: 20"
-      ]
+      "selected": [
+        "explore_summarize_source"
+      ],
+      "kept": [
+        "SummarizeRequest",
+        "explore_summarize_source"
+      ],
+      "kept_tokens": 5871,
+      "whole_tokens": 17653,
+      "kept_fraction": 0.333
     },
     {
-      "action": "whole",
+      "action": "slice",
+      "trigger": null,
       "node": "plan",
       "file": "services/search_service.py",
-      "trigger": "lint-failure",
-      "errors": [
-        "imports-lost: 4"
-      ]
+      "selected": [
+        "_scrape_one",
+        "is_safe_url",
+        "sanitize_scraped_content"
+      ],
+      "kept": [
+        "_scrape_one",
+        "is_safe_url",
+        "sanitize_scraped_content"
+      ],
+      "kept_tokens": 1348,
+      "whole_tokens": 2415,
+      "kept_fraction": 0.558
     },
     {
-      "action": "whole",
+      "action": "slice",
+      "trigger": null,
       "node": "plan",
       "file": "routers/explore.py",
-      "trigger": "lint-failure",
-      "errors": [
-        "imports-lost: 20"
-      ]
+      "selected": [
+        "explore_summarize_source"
+      ],
+      "kept": [
+        "SummarizeRequest",
+        "explore_summarize_source"
+      ],
+      "kept_tokens": 5871,
+      "whole_tokens": 17653,
+      "kept_fraction": 0.333
     },
     {
-      "action": "whole",
+      "action": "slice",
+      "trigger": null,
       "node": "risk",
       "file": "services/search_service.py",
-      "trigger": "lint-failure",
-      "errors": [
-        "imports-lost: 4"
-      ]
+      "selected": [
+        "_scrape_one",
+        "is_safe_url"
+      ],
+      "kept": [
+        "_scrape_one",
+        "is_safe_url"
+      ],
+      "kept_tokens": 1334,
+      "whole_tokens": 2415,
+      "kept_fraction": 0.552
     },
     {
-      "action": "whole",
+      "action": "slice",
+      "trigger": null,
       "node": "risk",
       "file": "routers/explore.py",
-      "trigger": "lint-failure",
-      "errors": [
-        "imports-lost: 20"
-      ]
+      "selected": [
+        "explore_summarize_source"
+      ],
+      "kept": [
+        "SummarizeRequest",
+        "explore_summarize_source"
+      ],
+      "kept_tokens": 5871,
+      "whole_tokens": 17653,
+      "kept_fraction": 0.333
     },
     {
       "action": "drop-file-not-in-tree",
@@ -113,6 +211,6 @@
   ],
   "planner_usage": {
     "input_tokens": 15216,
-    "output_tokens": 1980
+    "output_tokens": 1927
   }
 }
