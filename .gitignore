@@ -1,8 +1,14 @@
 runs/
+runs_fix/
+runs_p2/
 __pycache__/
 *.pyc
 .venv/
 .env
+.env.*
 .pytest_cache/
 *.egg-info/
 grading/
+grading_b/
+grading_p/
+grading_pfix/
