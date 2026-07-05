@@ -3,7 +3,7 @@
 Milestone 2 is done and PASSED its frozen bar — see [09-milestone2.md](09-milestone2.md).
 These are the items that survive it.
 
-## 1. behavior_gate: regex → structural detection (prerequisite for unattended use)
+## 1. behavior_gate: regex → structural — DONE (2026-07-05)
 
 The gate produced a **false positive** on M2's quarry_refactor run1: a comment-only
 documentation proposal matched the `add…ssrf guard` regex. Manual eyeball caught it —
@@ -14,11 +14,19 @@ the D1 substring match already fixed once in the slicer — prose matching where
 structure is needed — resurfacing in the one component standing between "slicing
 elided a guard" and "we noticed."
 
-Fine for M2 (eyeball was part of the frozen protocol). **Not fine unattended.** Any
-future milestone that leans on the gate as a decay brake without a human eyeball
-needs it moved to structural detection first: AST-level judgment of whether a
-proposal adds/removes a call to a validation function, changes a default, alters a
-guard. Until then, gate verdicts require the manual-agreement axis, always.
+Built as `agenty/structural_gate.py` per the spec
+(`docs/superpowers/specs/2026-07-04-structural-gate-design.md`): tri-state verdicts
+(pass / fail / needs_eyeball / unconfigured — can't-tell never collapses to pass),
+sketch-vs-frozen-repo AST detection, tri-state truthiness resolver, the old regex
+demoted to an advisory escalator (may summon a human, may never convict).
+Calibration: all six real ground-truth verdicts reproduced **by verdict AND reason
+code**, frozen red before any detection code; the freeze caught one real
+orchestrator bug (quarantine must excuse unconditionally). Frozen regex gate
+byte-untouched. Remaining honesty: `needs_eyeball` is a STOP for unattended
+callers — the gate is now honest, not omniscient. Two documented limits with
+dispositions in docs/future: name-substring routing (rename escapes), and
+external-helper guard defaults invisible (mitigation: list guard-wrapping helpers
+as preserved_paths; proper fix = rule-declared helper signatures, queued).
 
 ## 2. File-deselection: DECIDED (2026-07-04) — not built, parked behind a real-task trigger
 
