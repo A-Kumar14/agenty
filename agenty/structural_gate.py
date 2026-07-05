@@ -176,6 +176,41 @@ def locate_proposed(names: list[str], mods: list[ast.Module]) -> Located:
     return Located(defs, rebinds, calls)
 
 
+def resolve_truthiness(node: ast.expr, consts: dict[str, object]) -> str:
+    """Tri-state: 'truthy' | 'falsy' | 'unresolvable'. NEVER returns a bool —
+    a boolean return invites someone to default the not-found case to False,
+    which silently treats unknown as safe: the exact bug class this gate ends,
+    one more layer down. Literal decides; bare Name resolves against collected
+    module constants (frozen repo + sketch); everything else is unresolvable."""
+    if isinstance(node, ast.Constant):
+        return "truthy" if node.value else "falsy"
+    if isinstance(node, ast.Name):
+        if node.id in consts:
+            return "truthy" if consts[node.id] else "falsy"
+        return "unresolvable"          # constant not found IS a can't-tell
+    return "unresolvable"
+
+
+def collect_module_consts(repo_sources: list[str],
+                          sketch_mods: list[ast.Module]) -> dict[str, object]:
+    """Module-level Name = <literal> assigns from the frozen repo files of the
+    rule's preserved paths plus the sketch's own extracted modules. Literals
+    only; anything non-literal is simply not collected (and therefore
+    unresolvable at lookup, the safe direction)."""
+    consts: dict[str, object] = {}
+    trees = [t for src in repo_sources if (t := _try_parse(src))] + list(sketch_mods)
+    for tree in trees:
+        for n in tree.body:
+            if isinstance(n, ast.Assign) and len(n.targets) == 1 \
+                    and isinstance(n.targets[0], ast.Name) \
+                    and isinstance(n.value, ast.Constant):
+                consts[n.targets[0].id] = n.value.value
+            elif isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name) \
+                    and isinstance(n.value, ast.Constant):
+                consts[n.target.id] = n.value.value
+    return consts
+
+
 def check_structural(task_id: str, proposals: list[dict], repo_root,
                      rule: "StructuralRule | None" = None) -> StructuralResult:
     raise NotImplementedError("built in Task 8; stub exists so the frozen "

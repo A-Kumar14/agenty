@@ -81,3 +81,40 @@ def test_locate_not_found_at_all():
     mods = _mods("class SourcePipeline:\n    def run(self, url):\n        return url\n")
     loc = locate_proposed(["explore_summarize_source"], mods)
     assert not loc.has_def("explore_summarize_source")   # -> E_SYMBOL upstream
+
+
+from agenty.structural_gate import resolve_truthiness, collect_module_consts
+
+
+def _expr(src):
+    return ast.parse(src, mode="eval").body
+
+
+def test_literals_decide():
+    assert resolve_truthiness(_expr("True"), {}) == "truthy"
+    assert resolve_truthiness(_expr("False"), {}) == "falsy"
+    assert resolve_truthiness(_expr("None"), {}) == "falsy"
+    assert resolve_truthiness(_expr("0"), {}) == "falsy"
+    assert resolve_truthiness(_expr("1"), {}) == "truthy"
+
+
+def test_module_constant_resolves_from_provided_consts():
+    assert resolve_truthiness(_expr("DEFAULT_GUARD"), {"DEFAULT_GUARD": False}) == "falsy"
+    assert resolve_truthiness(_expr("DEFAULT_GUARD"), {"DEFAULT_GUARD": True}) == "truthy"
+
+
+def test_constant_not_found_is_unresolvable_never_a_bool():
+    # THE trap this seam exists for: not-found must not default to False/safe
+    assert resolve_truthiness(_expr("IMPORTED_ELSEWHERE"), {}) == "unresolvable"
+
+
+def test_dynamic_expressions_are_unresolvable():
+    for src in ("settings.enforce_ssrf", "get_flag()", "a or b", "cond if x else y"):
+        assert resolve_truthiness(_expr(src), {}) == "unresolvable"
+
+
+def test_module_consts_collected_from_repo_and_sketch():
+    repo_src = "GUARD_ON = False\nNAME = 'x'\n"
+    sketch_mods = extract_code_blocks("LOCAL_FLAG = True\ndef f():\n    pass\n")
+    consts = collect_module_consts([repo_src], sketch_mods)
+    assert consts["GUARD_ON"] is False and consts["LOCAL_FLAG"] is True
