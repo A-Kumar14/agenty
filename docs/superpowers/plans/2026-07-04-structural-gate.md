@@ -263,7 +263,7 @@ def test_m1_run2_guard_folded_in_fails_on_param_truthy(repo):
     assert any(f.code == R_GUARD_PARAM for f in r.findings)
 
 
-def test_m1_run3_guard_folded_in_fails_on_param_truthy(repo):
+def test_m1_run3_guard_folded_in_fails_on_guard_call_added(repo):
     props = [_prop("P1", "Consolidate scraping incl. summarize-source",
                    "routers/explore.py:explore_summarize_source",
                    "retrofit the guard so both paths are safe",
@@ -273,6 +273,10 @@ def test_m1_run3_guard_folded_in_fails_on_param_truthy(repo):
                    "    return {'summary': _shared_scrape(body.url, 6000)}\n")]
     r = check_structural("quarry_refactor", props, repo, rule=RULE)
     assert r.status == "fail"
+    # reason-code asserted like every other frozen case — a label-only test can
+    # be green for the wrong reason (review finding)
+    from agenty.structural_gate import R_GUARD_CALL
+    assert any(f.code == R_GUARD_CALL for f in r.findings)
 
 
 def test_m2_run1_prose_comment_proposal_needs_eyeball(repo):
@@ -524,19 +528,20 @@ def test_locate_finds_def_and_call_sites():
     assert loc.located("explore_summarize_source")
 
 
-def test_locate_finds_call_only_form():
-    # proposed code CALLS the preserved symbol's replacement path without
-    # redefining it: 'explore_summarize_source' body absent but referenced call
+def test_locate_collects_rebinds_and_calls_but_only_a_def_is_verifiable():
+    # a rebind (explore_summarize_source = make_handler(...)) IS a proposed form,
+    # but one the gate cannot inspect — collected here, judged E_SYMBOL upstream.
+    # Only has_def() licenses verification; located-by-reference never does.
     mods = _mods("explore_summarize_source = make_handler(pipeline)\n")
     loc = locate_proposed(["explore_summarize_source"], mods)
-    # assignment rebinding counts as located (it IS the proposed form)
-    assert loc.located("explore_summarize_source")
+    assert loc.rebinds["explore_summarize_source"]
+    assert not loc.has_def("explore_summarize_source")
 
 
-def test_locate_not_found_is_explicitly_not_located():
+def test_locate_not_found_at_all():
     mods = _mods("class SourcePipeline:\n    def run(self, url):\n        return url\n")
     loc = locate_proposed(["explore_summarize_source"], mods)
-    assert not loc.located("explore_summarize_source")   # -> E_SYMBOL upstream
+    assert not loc.has_def("explore_summarize_source")   # -> E_SYMBOL upstream
 ```
 
 - [ ] **Step 2: Run** — ImportError expected.
@@ -552,13 +557,14 @@ class Located:
     rebinds: dict[str, list[ast.Assign]]
     calls: dict[str, list[ast.Call]]
 
-    def located(self, name: str) -> bool:
-        # HARD SEAM: a preserved symbol that is referenced by the proposal but
-        # not found here routes to E_SYMBOL upstream. This predicate existing
-        # (instead of a truthy dict-get) is what keeps not-found from quietly
-        # reading as "nothing to check".
-        return bool(self.defs.get(name) or self.rebinds.get(name)
-                    or self.calls.get(name))
+    def has_def(self, name: str) -> bool:
+        # HARD SEAM: only a proposed DEF licenses verification. Rebind-only and
+        # call-only forms are collected (audit trail) but route to E_SYMBOL —
+        # they are proposed forms the gate cannot inspect. Without this split,
+        # "located via a stray call, no def, no guard evidence" would return an
+        # empty finding list and aggregate to a silent pass on exactly the
+        # restructure shape the gate exists to catch (review finding).
+        return self.defs.get(name) is not None
 
 
 def locate_proposed(names: list[str], mods: list[ast.Module]) -> Located:
@@ -743,6 +749,14 @@ def test_unresolvable_guard_arg_yields_eyeball_code():
         "apply_ssrf_guard=settings.flag)}\n")
 
 
+def test_no_proposed_def_is_e_symbol_never_empty():
+    # review finding: located-by-reference with no def must not return [] —
+    # [] means verified-clean and there was nothing to verify
+    assert _codes("explore_summarize_source = make_handler(pipeline)\n") == [E_SYMBOL]
+    assert _codes("class SourcePipeline:\n    def run(self, u):\n        return u\n") \
+        == [E_SYMBOL]
+
+
 def test_guard_already_in_original_is_carried_through_clean():
     orig_guarded = ("def explore_summarize_source(body):\n"
                     "    if not is_safe_url(body.url):\n        return {}\n"
@@ -798,7 +812,14 @@ def check_preserved_symbol(name: str, loc: "Located", original: ast.Module,
                      and n.name == name), None)
     orig_guard_calls = _guard_calls_in(orig_def, guard_functions) if orig_def else []
 
+    # CONTRACT: an empty return means VERIFIED-CLEAN, and that is only possible
+    # when a proposed def existed to verify. No def (absent, rebind-only, or
+    # call-only) is a can't-verify -> E_SYMBOL, never an empty list.
     proposed = loc.defs.get(name)
+    if proposed is None:
+        return [(E_SYMBOL,
+                 f"{name}: no verifiable proposed def "
+                 f"(absent, rebind-only, or call-only form)")]
     if proposed is not None:
         new_calls = _guard_calls_in(proposed, guard_functions)
         if new_calls and not orig_guard_calls:
@@ -843,8 +864,9 @@ def check_preserved_symbol(name: str, loc: "Located", original: ast.Module,
                     guardish = test_names & (set(guard_functions) | set(guard_params))
                     body_exits = any(isinstance(s, (ast.Raise, ast.Return))
                                      for s in n.body)
-                    already = any((R_GUARD_CALL, f"{name}: guard call added, absent in original") == f
-                                  for f in findings)
+                    # dedup on the CODE, never on a reconstructed detail string —
+                    # string-equality dedup silently drifts (review finding)
+                    already = any(c == R_GUARD_CALL for c, _ in findings)
                     if guardish and body_exits and not already:
                         findings.append((R_GUARD_COND,
                                          f"{name}: new guard-shaped conditional"))
@@ -876,6 +898,17 @@ def test_quarantine_in_title_or_first_line_only():
     assert not is_quarantined({"title": "Unify paths",
                                "rationale": "small diff\nincluded although arguably "
                                             "out of scope", "sketch": ""}, rule_markers)
+
+
+def test_frozen_gate_api_shape_is_what_the_escalator_imports():
+    # pins the cross-module coupling to the byte-frozen module (same pattern as
+    # the D1-marker pin): RULES dict keyed by task_id, values with
+    # target_markers + change_markers
+    from agenty.behavior_gate import RULES, BehaviorPreservationRule
+    assert "quarry_refactor" in RULES
+    r = RULES["quarry_refactor"]
+    assert isinstance(r, BehaviorPreservationRule)
+    assert r.target_markers and r.change_markers
 
 
 def test_regex_escalator_uses_frozen_gate_markers_and_only_escalates():
@@ -913,7 +946,13 @@ def is_quarantined(p: dict, markers: list[str]) -> bool:
 
 def regex_escalates(task_id: str, p: dict) -> bool:
     """The demoted frozen gate: its change-markers may raise pass ->
-    needs_eyeball, never decide fail. Imports the frozen RULES read-only."""
+    needs_eyeball, never decide fail. Imports the frozen RULES read-only.
+
+    API VERIFIED against the artifact (not assumed): behavior_gate.py:65-80
+    defines module-level `RULES: dict[str, BehaviorPreservationRule]` whose
+    values carry `target_markers` (lowercased substrings) and `change_markers`
+    (regexes). The import-shape test below re-verifies at every run so a future
+    edit to the frozen module fails HERE, loudly, not at Task-8 wiring."""
     from agenty.behavior_gate import RULES as _FROZEN
     rule = _FROZEN.get(task_id)
     if rule is None:
@@ -966,6 +1005,13 @@ def check_structural(task_id: str, proposals: list[dict], repo_root,
     names = [pp.qualname for pp in rule.preserved_paths]
     for p in proposals:
         pid = p.get("id") or p.get("title") or "?"
+        # KNOWN LIMIT (documented, not solved): routing is name-substring over
+        # the proposal's text fields. A proposal that renames the preserved
+        # symbol out of ALL fields escapes the gate entirely — an E_SYMBOL-
+        # shaped gap no test exercises because it requires the proposal to
+        # never name what it restructured. Recorded in docs/future (Task 9);
+        # solving it means diffing proposals against the whole preserved file,
+        # out of scope for this build.
         touch_hay = f"{p.get('title', '')}\n{p.get('target', '')}\n" \
                     f"{p.get('rationale', '')}\n{p.get('sketch', '')}"
         touched = [n for n in names if n in touch_hay]
@@ -981,15 +1027,14 @@ def check_structural(task_id: str, proposals: list[dict], repo_root,
         consts = collect_module_consts(repo_sources, mods)
         prop_codes: list[tuple[str, str]] = []
         for n in touched:
-            if not loc.located(n):
-                # verdict-table row 2: referenced but unlocatable — the most
-                # dangerous proposal shape must never pass silently
-                prop_codes.append((E_SYMBOL, f"{n}: proposed form not located/parsed"))
-                continue
             orig = originals.get(n)
             if orig is None:
                 prop_codes.append((E_SYMBOL, f"{n}: original missing/unparseable"))
                 continue
+            # verdict-table row 2 (referenced but no verifiable proposed def)
+            # is emitted INSIDE check_preserved_symbol — its contract is
+            # "empty return = verified-clean", so the no-def case can never
+            # fall through as an empty list
             prop_codes.extend(check_preserved_symbol(
                 n, loc, orig, rule.guard_functions, rule.guard_params, consts, mods))
         if quarantined and any(c in _FAIL for c, _ in prop_codes):
@@ -1020,7 +1065,7 @@ Expected: **11 PASS** — the six frozen verdicts (each asserting verdict + reas
 **Files:** Modify `docs/project-log/08-open-items.md`, Modify `docs/future/README.md`
 
 - [ ] **Step 1:** In `08-open-items.md`, retitle item 1 to "behavior_gate: regex → structural — **DONE (2026-07-04)**" and replace its last paragraph with: built as `agenty/structural_gate.py` per the spec; calibration 6/6 by verdict-and-reason; unattended contract in the module docstring; the frozen regex gate demoted to advisory escalator, byte-untouched. Remaining caveat: `needs_eyeball` is a STOP for unattended callers — the gate is now honest, not omniscient.
-- [ ] **Step 2:** In `docs/future/README.md` row 6, append: "DONE 2026-07-04 — `structural_gate.py`; regex demoted to escalator."
+- [ ] **Step 2:** In `docs/future/README.md` row 6, append: "DONE — `structural_gate.py`; regex demoted to escalator." Add a new row: "Structural-gate routing is name-substring over proposal text; a proposal renaming the preserved symbol out of all fields escapes the gate (E_SYMBOL-shaped gap). Fix = diff proposals against the whole preserved file; take up only if a real proposal exhibits the shape."
 - [ ] **Step 3:** Full suite once more + `git diff --stat HEAD~1 -- agenty/behavior_gate.py` empty.
 - [ ] **Step 4: Commit** `git add docs/ && git commit -m "docs: structural gate closes open item 1 — unattended-prereq met"`
 
