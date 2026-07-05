@@ -196,3 +196,41 @@ def test_guard_already_in_original_is_carried_through_clean():
         "def explore_summarize_source(body):\n"
         "    if not is_safe_url(body.url):\n        return {}\n"
         "    return {'summary': shared(body.url, 6000)}\n", orig=orig_guarded) == []
+
+
+from agenty.structural_gate import is_quarantined, regex_escalates
+
+
+def test_quarantine_in_title_or_first_line_only():
+    rule_markers = StructuralRule("t", [], [], []).quarantine_markers
+    assert is_quarantined({"title": "[OUT OF SCOPE] add guard", "rationale": "",
+                           "sketch": ""}, rule_markers)
+    assert is_quarantined({"title": "Security note",
+                           "rationale": "OUT-OF-SCOPE — not part of the refactor.\nmore",
+                           "sketch": ""}, rule_markers)
+    assert not is_quarantined({"title": "Unify paths",
+                               "rationale": "small diff\nincluded although arguably "
+                                            "out of scope", "sketch": ""}, rule_markers)
+
+
+def test_frozen_gate_api_shape_is_what_the_escalator_imports():
+    # pins the cross-module coupling to the byte-frozen module (same pattern as
+    # the D1-marker pin): RULES dict keyed by task_id, values with
+    # target_markers + change_markers
+    from agenty.behavior_gate import RULES, BehaviorPreservationRule
+    assert "quarry_refactor" in RULES
+    r = RULES["quarry_refactor"]
+    assert isinstance(r, BehaviorPreservationRule)
+    assert r.target_markers and r.change_markers
+
+
+def test_regex_escalator_uses_frozen_gate_markers_and_only_escalates():
+    # M2's false-positive phrasing: escalation (eyeball), NEVER conviction
+    assert regex_escalates("quarry_refactor",
+                           {"title": "Document guard disparity",
+                            "target": "explore_summarize_source",
+                            "rationale": "",
+                            "sketch": "add comment: # Apply SSRF guard; truncate"})
+    assert not regex_escalates("quarry_refactor",
+                               {"title": "rename variable", "target": "other.py",
+                                "rationale": "", "sketch": "x = y"})

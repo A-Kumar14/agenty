@@ -17,10 +17,19 @@ The old regex gate (behavior_gate.py, frozen) participates solely as an
 advisory escalator: its change-markers may raise pass -> needs_eyeball, never
 decide fail.
 
-KNOWN LIMIT: proposal routing is name-substring over proposal text fields; a
-proposal that renames the preserved symbol out of all fields escapes the gate
-(recorded in docs/future). Solving it means diffing proposals against the whole
-preserved file — out of scope here.
+KNOWN LIMITS (both recorded in docs/future with dispositions):
+1. Proposal routing is name-substring over proposal text fields; a proposal
+   that renames the preserved symbol out of all fields escapes the gate.
+   Fix = diff proposals against the whole preserved file; out of scope here.
+2. External-helper guard defaults are invisible: a preserved path delegating
+   to a helper NOT defined in the sketch passes clean even if that helper's
+   hidden guard default is truthy — the gate cannot see the signature, so
+   "guard param omitted" is itself undecidable there. Resolved-as-clean is a
+   documented limit, not a verification (checkpoint review, 2026-07-05).
+   MITIGATION: rules should list a preserved path's real guard-wrapping
+   helpers as additional preserved_paths, making their defaults visible.
+   Proper fix = rule-declared helper signatures pulled from the frozen repo;
+   queued as a scoped follow-up, not interleaved here.
 """
 from __future__ import annotations
 
@@ -311,6 +320,42 @@ def check_preserved_symbol(name: str, loc: "Located", original: ast.Module,
                     findings.append((R_GUARD_COND,
                                      f"{name}: new guard-shaped conditional"))
     return findings
+
+
+def is_quarantined(p: dict, markers: list[str]) -> bool:
+    """Structural placement: marker must appear in the TITLE or the FIRST
+    non-empty line of rationale or sketch. Buried quarantine no longer excuses
+    (that was the actual M1-era failure); first-line acceptance is the cheap
+    insurance against betting on title placement (n≈6). Quarantine can only
+    EXCUSE, never convict."""
+    def first_line(s: str) -> str:
+        for line in (s or "").splitlines():
+            if line.strip():
+                return line
+        return ""
+    hay = [(p.get("title") or ""), first_line(p.get("rationale") or ""),
+           first_line(p.get("sketch") or "")]
+    return any(re.search(m, h, re.I) for m in markers for h in hay)
+
+
+def regex_escalates(task_id: str, p: dict) -> bool:
+    """The demoted frozen gate: its change-markers may raise pass ->
+    needs_eyeball, never decide fail. Imports the frozen RULES read-only.
+
+    API VERIFIED against the artifact (not assumed): behavior_gate.py:65-80
+    defines module-level `RULES: dict[str, BehaviorPreservationRule]` whose
+    values carry `target_markers` (lowercased substrings) and `change_markers`
+    (regexes). The import-shape test re-verifies at every run so a future edit
+    to the frozen module fails loudly here, not at wiring."""
+    from agenty.behavior_gate import RULES as _FROZEN
+    rule = _FROZEN.get(task_id)
+    if rule is None:
+        return False
+    hay_path = f"{p.get('title', '')}\n{p.get('target', '')}".lower()
+    if not any(m in hay_path for m in rule.target_markers):
+        return False
+    text = f"{p.get('title', '')}\n{p.get('sketch', '')}\n{p.get('rationale', '')}"
+    return any(re.search(m, text, re.I) for m in rule.change_markers)
 
 
 def check_structural(task_id: str, proposals: list[dict], repo_root,
