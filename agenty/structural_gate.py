@@ -86,6 +86,56 @@ def aggregate_status(codes: list[str]) -> str:
     return "pass"
 
 
+_FENCE = re.compile(r"```(?:python)?\n(.*?)```", re.S)
+
+
+def _try_parse(text: str) -> ast.Module | None:
+    try:
+        return ast.parse(text)
+    except SyntaxError:
+        return None
+
+
+def extract_code_blocks(sketch: str) -> list[ast.Module]:
+    """Whole-sketch parse first; else fenced blocks; else def-anchored indented
+    regions, each parsed independently. Returns [] for pure prose — the caller
+    decides what that means (prose rule / symbol-not-located), never this layer."""
+    whole = _try_parse(sketch)
+    if whole is not None:
+        return [whole]
+    mods: list[ast.Module] = []
+    for block in _FENCE.findall(sketch):
+        m = _try_parse(block)
+        if m is not None:
+            mods.append(m)
+    if mods:
+        return mods
+    # def-anchored salvage: from each 'def '/'class '/decorator line, take the
+    # contiguous run of lines that are blank, deeper-indented, or same-indent
+    # continuations, and try to parse that region
+    lines = sketch.splitlines()
+    i = 0
+    while i < len(lines):
+        stripped = lines[i].lstrip()
+        if stripped.startswith(("def ", "class ", "@", "async def ")):
+            indent = len(lines[i]) - len(stripped)
+            j = i + 1
+            while j < len(lines):
+                nxt = lines[j]
+                if nxt.strip() == "" or (len(nxt) - len(nxt.lstrip())) > indent:
+                    j += 1
+                    continue
+                break
+            m = _try_parse("\n".join(l[indent:] if len(l) >= indent else l
+                                     for l in lines[i:j]))
+            if m is not None:
+                mods.append(m)
+            i = j
+        else:
+            i += 1
+    return mods
+
+
 def check_structural(task_id: str, proposals: list[dict], repo_root,
                      rule: "StructuralRule | None" = None) -> StructuralResult:
     raise NotImplementedError("built in Task 8; stub exists so the frozen "
