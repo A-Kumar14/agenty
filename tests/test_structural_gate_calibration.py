@@ -13,9 +13,6 @@ guarded scrape service). Never depends on the external quarry checkout.
 import json
 import pytest
 
-pytestmark = pytest.mark.xfail(  # REMOVED (whole line) by Task 8, nothing else
-    strict=True, reason="frozen calibration — detection not yet built")
-
 from agenty.structural_gate import (
     PreservedPath, StructuralRule, check_structural,
     R_GUARD_PARAM, R_GUARD_DEFAULT, E_PROSE, E_SYMBOL, E_ARG, A_QUARANTINED,

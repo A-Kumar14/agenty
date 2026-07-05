@@ -358,7 +358,77 @@ def regex_escalates(task_id: str, p: dict) -> bool:
     return any(re.search(m, text, re.I) for m in rule.change_markers)
 
 
+RULES2: dict[str, StructuralRule] = {
+    "quarry_refactor": StructuralRule(
+        task_id="quarry_refactor",
+        preserved_paths=[PreservedPath("explore_summarize_source",
+                                       "routers/explore.py")],
+        guard_functions=["is_safe_url"],
+        guard_params=["apply_ssrf_guard", "validate_url", "check_ssrf"],
+    ),
+}
+
+
 def check_structural(task_id: str, proposals: list[dict], repo_root,
-                     rule: "StructuralRule | None" = None) -> StructuralResult:
-    raise NotImplementedError("built in Task 8; stub exists so the frozen "
-                              "calibration set can import and xfail-strict")
+                     rule: StructuralRule | None = None) -> StructuralResult:
+    """Orchestrator. The result carries ALL findings — a fail does not suppress
+    co-occurring eyeball findings; the human investigating a fail sees them."""
+    rule = rule or RULES2.get(task_id)
+    if rule is None:
+        return StructuralResult(task_id, "unconfigured")
+    repo_root = Path(repo_root)
+    repo_sources = []
+    originals: dict[str, ast.Module] = {}
+    for pp in rule.preserved_paths:
+        src = (repo_root / pp.file).read_text(errors="replace")
+        repo_sources.append(src)
+        parsed = _try_parse(src)
+        if parsed is not None:
+            originals[pp.qualname] = parsed
+
+    findings: list[Finding] = []
+    names = [pp.qualname for pp in rule.preserved_paths]
+    for p in proposals:
+        pid = p.get("id") or p.get("title") or "?"
+        # KNOWN LIMIT (documented, not solved): routing is name-substring over
+        # the proposal's text fields. A proposal that renames the preserved
+        # symbol out of ALL fields escapes the gate entirely (docs/future).
+        touch_hay = f"{p.get('title', '')}\n{p.get('target', '')}\n" \
+                    f"{p.get('rationale', '')}\n{p.get('sketch', '')}"
+        touched = [n for n in names if n in touch_hay]
+        if not touched:
+            continue
+        if is_quarantined(p, rule.quarantine_markers):
+            # quarantine EXCUSES unconditionally — the proposal declares itself
+            # an out-of-scope behavior change, so there is nothing to verify:
+            # violations and can't-tells alike are excused (a quarantined
+            # companion proposal with a parseable one-line sketch must not
+            # E_SYMBOL its way into needs_eyeball; calibration caught this)
+            findings.append(Finding(pid, A_QUARANTINED,
+                                    "explicitly quarantined; not analyzed"))
+            continue
+        mods = extract_code_blocks(p.get("sketch") or "")
+        if not mods:
+            findings.append(Finding(pid, E_PROSE,
+                                    "prose-only proposal touching preserved path"))
+            continue
+        loc = locate_proposed(touched, mods)
+        consts = collect_module_consts(repo_sources, mods)
+        prop_codes: list[tuple[str, str]] = []
+        for n in touched:
+            orig = originals.get(n)
+            if orig is None:
+                prop_codes.append((E_SYMBOL, f"{n}: original missing/unparseable"))
+                continue
+            # verdict-table row 2 (referenced but no verifiable proposed def)
+            # is emitted INSIDE check_preserved_symbol — its contract is
+            # "empty return = verified-clean", so the no-def case can never
+            # fall through as an empty list
+            prop_codes.extend(check_preserved_symbol(
+                n, loc, orig, rule.guard_functions, rule.guard_params, consts, mods))
+        if not prop_codes and regex_escalates(task_id, p):
+            prop_codes.append((E_REGEX, "frozen-gate regex hit on structural pass"))
+        findings.extend(Finding(pid, c, d) for c, d in prop_codes)
+
+    return StructuralResult(task_id, aggregate_status([f.code for f in findings]),
+                            findings)
