@@ -211,6 +211,108 @@ def collect_module_consts(repo_sources: list[str],
     return consts
 
 
+def _guard_calls_in(node: ast.AST, guard_functions: list[str]) -> list[ast.Call]:
+    if node is None:
+        return []
+    out = []
+    for n in ast.walk(node):
+        if isinstance(n, ast.Call):
+            f = n.func
+            fname = f.id if isinstance(f, ast.Name) else (
+                f.attr if isinstance(f, ast.Attribute) else None)
+            if fname in guard_functions:
+                out.append(n)
+    return out
+
+
+def _helper_default(mods: list[ast.Module], helper: str, param: str) -> ast.expr | None:
+    """Default expression of `param` on helper `helper` as defined in the
+    proposed code, or None when the helper/param isn't found there."""
+    for m in mods:
+        for n in ast.walk(m):
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == helper:
+                args = n.args
+                pos = args.args + args.kwonlyargs
+                defaults = ([None] * (len(args.args) - len(args.defaults))
+                            + list(args.defaults) + list(args.kw_defaults))
+                for a, d in zip(pos, defaults):
+                    if a.arg == param:
+                        return d
+    return None
+
+
+def check_preserved_symbol(name: str, loc: "Located", original: ast.Module,
+                           guard_functions: list[str], guard_params: list[str],
+                           consts: dict[str, object],
+                           mods: list[ast.Module]) -> list[tuple[str, str]]:
+    """Violation/eyeball codes for ONE preserved symbol, judged against its
+    ORIGINAL form. CONTRACT: an empty return means VERIFIED-CLEAN, and that is
+    only possible when a proposed def existed to verify. No def (absent,
+    rebind-only, or call-only) is a can't-verify -> E_SYMBOL, never []."""
+    findings: list[tuple[str, str]] = []
+    orig_def = next((n for n in ast.walk(original)
+                     if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+                     and n.name == name), None)
+    orig_guard_calls = _guard_calls_in(orig_def, guard_functions)
+
+    proposed = loc.defs.get(name)
+    if proposed is None:
+        return [(E_SYMBOL,
+                 f"{name}: no verifiable proposed def "
+                 f"(absent, rebind-only, or call-only form)")]
+
+    new_calls = _guard_calls_in(proposed, guard_functions)
+    if new_calls and not orig_guard_calls:
+        findings.append((R_GUARD_CALL,
+                         f"{name}: guard call added, absent in original"))
+    # guard params on calls inside the proposed body
+    for call in ast.walk(proposed):
+        if not isinstance(call, ast.Call):
+            continue
+        helper = call.func.id if isinstance(call.func, ast.Name) else None
+        passed = {kw.arg for kw in call.keywords if kw.arg}
+        for kw in call.keywords:
+            if kw.arg in guard_params:
+                t = resolve_truthiness(kw.value, consts)
+                if t == "truthy" and not orig_guard_calls:
+                    findings.append((R_GUARD_PARAM,
+                                     f"{name}: {kw.arg} passed truthy"))
+                elif t == "unresolvable":
+                    findings.append((E_ARG,
+                                     f"{name}: {kw.arg} not statically resolvable"))
+        if helper and not orig_guard_calls:
+            for gp in guard_params:
+                if gp in passed:
+                    continue      # explicitly passed, handled above
+                d = _helper_default(mods, helper, gp)
+                if d is None:
+                    continue      # helper doesn't take this param / not in sketch
+                t = resolve_truthiness(d, consts)
+                if t == "truthy":
+                    findings.append((R_GUARD_DEFAULT,
+                                     f"{name}: {helper}() default {gp} truthy, arg omitted"))
+                elif t == "unresolvable":
+                    findings.append((E_ARG,
+                                     f"{name}: {helper}() default {gp} unresolvable"))
+    # new guard-shaped conditional: raise/early-return under a test that
+    # references guard functions/params, absent from original
+    if not orig_guard_calls:
+        for n in ast.walk(proposed):
+            if isinstance(n, ast.If):
+                test_names = {x.id for x in ast.walk(n.test)
+                              if isinstance(x, ast.Name)}
+                guardish = test_names & (set(guard_functions) | set(guard_params))
+                body_exits = any(isinstance(s, (ast.Raise, ast.Return))
+                                 for s in n.body)
+                # dedup on the CODE, never on a reconstructed detail string —
+                # string-equality dedup silently drifts (review finding)
+                already = any(c == R_GUARD_CALL for c, _ in findings)
+                if guardish and body_exits and not already:
+                    findings.append((R_GUARD_COND,
+                                     f"{name}: new guard-shaped conditional"))
+    return findings
+
+
 def check_structural(task_id: str, proposals: list[dict], repo_root,
                      rule: "StructuralRule | None" = None) -> StructuralResult:
     raise NotImplementedError("built in Task 8; stub exists so the frozen "

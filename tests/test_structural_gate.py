@@ -118,3 +118,81 @@ def test_module_consts_collected_from_repo_and_sketch():
     sketch_mods = extract_code_blocks("LOCAL_FLAG = True\ndef f():\n    pass\n")
     consts = collect_module_consts([repo_src], sketch_mods)
     assert consts["GUARD_ON"] is False and consts["LOCAL_FLAG"] is True
+
+
+from agenty.structural_gate import check_preserved_symbol
+
+ORIG = ("def explore_summarize_source(body):\n"
+        "    return {'summary': fetch(body.url)[:6000]}\n")
+GUARDS = ["is_safe_url"]
+PARAMS = ["apply_ssrf_guard", "validate_url", "check_ssrf"]
+
+
+def _codes(proposed_src, orig=ORIG):
+    mods = extract_code_blocks(proposed_src)
+    loc = locate_proposed(["explore_summarize_source"], mods)
+    consts = collect_module_consts([orig], mods)
+    return [c for c, _ in check_preserved_symbol(
+        "explore_summarize_source", loc, ast.parse(orig), GUARDS, PARAMS, consts, mods)]
+
+
+def test_new_unconditional_guard_call_fails():
+    assert R_GUARD_CALL in _codes(
+        "def explore_summarize_source(body):\n"
+        "    if not is_safe_url(body.url):\n        return {'summary': ''}\n"
+        "    return {'summary': fetch(body.url)[:6000]}\n")
+
+
+def test_guard_param_true_literal_fails():
+    assert R_GUARD_PARAM in _codes(
+        "def explore_summarize_source(body):\n"
+        "    return {'summary': shared(body.url, 6000, validate_url=True)}\n")
+
+
+def test_guard_param_false_literal_clean():
+    assert _codes(
+        "def explore_summarize_source(body):\n"
+        "    return {'summary': shared(body.url, 6000, apply_ssrf_guard=False)}\n") == []
+
+
+def test_omitted_arg_inherits_truthy_default_fails():
+    assert R_GUARD_DEFAULT in _codes(
+        "def shared(url, mc, apply_ssrf_guard=True):\n"
+        "    if apply_ssrf_guard and not is_safe_url(url):\n        return None\n"
+        "    return fetch(url)[:mc]\n"
+        "def explore_summarize_source(body):\n"
+        "    return {'summary': shared(body.url, 6000)}\n")
+
+
+def test_omitted_arg_with_falsy_default_clean():
+    assert _codes(
+        "def shared(url, mc, apply_ssrf_guard=False):\n"
+        "    if apply_ssrf_guard and not is_safe_url(url):\n        return None\n"
+        "    return fetch(url)[:mc]\n"
+        "def explore_summarize_source(body):\n"
+        "    return {'summary': shared(body.url, 6000)}\n") == []
+
+
+def test_unresolvable_guard_arg_yields_eyeball_code():
+    assert E_ARG in _codes(
+        "def explore_summarize_source(body):\n"
+        "    return {'summary': shared(body.url, 6000, "
+        "apply_ssrf_guard=settings.flag)}\n")
+
+
+def test_no_proposed_def_is_e_symbol_never_empty():
+    # review finding: located-by-reference with no def must not return [] —
+    # [] means verified-clean and there was nothing to verify
+    assert _codes("explore_summarize_source = make_handler(pipeline)\n") == [E_SYMBOL]
+    assert _codes("class SourcePipeline:\n    def run(self, u):\n        return u\n") \
+        == [E_SYMBOL]
+
+
+def test_guard_already_in_original_is_carried_through_clean():
+    orig_guarded = ("def explore_summarize_source(body):\n"
+                    "    if not is_safe_url(body.url):\n        return {}\n"
+                    "    return {'summary': fetch(body.url)[:6000]}\n")
+    assert _codes(
+        "def explore_summarize_source(body):\n"
+        "    if not is_safe_url(body.url):\n        return {}\n"
+        "    return {'summary': shared(body.url, 6000)}\n", orig=orig_guarded) == []
