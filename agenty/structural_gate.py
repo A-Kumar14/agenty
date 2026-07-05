@@ -136,6 +136,46 @@ def extract_code_blocks(sketch: str) -> list[ast.Module]:
     return mods
 
 
+@dataclass
+class Located:
+    """Per preserved symbol: its proposed def (if any), rebinding assigns, and
+    call expressions into it found anywhere in the extracted code."""
+    defs: dict
+    rebinds: dict
+    calls: dict
+
+    def has_def(self, name: str) -> bool:
+        # HARD SEAM: only a proposed DEF licenses verification. Rebind-only and
+        # call-only forms are collected (audit trail) but route to E_SYMBOL —
+        # they are proposed forms the gate cannot inspect. Without this split,
+        # "located via a stray call, no def, no guard evidence" would return an
+        # empty finding list and aggregate to a silent pass on exactly the
+        # restructure shape the gate exists to catch (review finding).
+        return self.defs.get(name) is not None
+
+
+def locate_proposed(names: list[str], mods: list[ast.Module]) -> Located:
+    defs: dict = {n: None for n in names}
+    rebinds: dict = {n: [] for n in names}
+    calls: dict = {n: [] for n in names}
+    for m in mods:
+        for node in ast.walk(m):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) \
+                    and node.name in defs:
+                defs[node.name] = node
+            elif isinstance(node, ast.Assign):
+                for t in node.targets:
+                    if isinstance(t, ast.Name) and t.id in rebinds:
+                        rebinds[t.id].append(node)
+            elif isinstance(node, ast.Call):
+                f = node.func
+                fname = f.id if isinstance(f, ast.Name) else (
+                    f.attr if isinstance(f, ast.Attribute) else None)
+                if fname in calls:
+                    calls[fname].append(node)
+    return Located(defs, rebinds, calls)
+
+
 def check_structural(task_id: str, proposals: list[dict], repo_root,
                      rule: "StructuralRule | None" = None) -> StructuralResult:
     raise NotImplementedError("built in Task 8; stub exists so the frozen "

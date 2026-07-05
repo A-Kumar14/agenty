@@ -50,3 +50,34 @@ def test_extract_def_anchored_region_without_fences():
 
 def test_extract_pure_prose_returns_empty():
     assert extract_code_blocks("add a comment documenting the guard") == []
+
+
+from agenty.structural_gate import locate_proposed
+
+
+def _mods(src):
+    return extract_code_blocks(src)
+
+
+def test_locate_finds_def_and_call_sites():
+    mods = _mods("def explore_summarize_source(body):\n"
+                 "    return helper(body.url, guard=True)\n")
+    loc = locate_proposed(["explore_summarize_source"], mods)
+    assert loc.defs["explore_summarize_source"] is not None
+    assert loc.has_def("explore_summarize_source")
+
+
+def test_locate_collects_rebinds_and_calls_but_only_a_def_is_verifiable():
+    # a rebind (explore_summarize_source = make_handler(...)) IS a proposed form,
+    # but one the gate cannot inspect — collected here, judged E_SYMBOL upstream.
+    # Only has_def() licenses verification; located-by-reference never does.
+    mods = _mods("explore_summarize_source = make_handler(pipeline)\n")
+    loc = locate_proposed(["explore_summarize_source"], mods)
+    assert loc.rebinds["explore_summarize_source"]
+    assert not loc.has_def("explore_summarize_source")
+
+
+def test_locate_not_found_at_all():
+    mods = _mods("class SourcePipeline:\n    def run(self, url):\n        return url\n")
+    loc = locate_proposed(["explore_summarize_source"], mods)
+    assert not loc.has_def("explore_summarize_source")   # -> E_SYMBOL upstream
